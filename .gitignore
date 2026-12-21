@@ -1,0 +1,47 @@
+# Thư viện và bản dựng
+node_modules/
+dist/
+dist-electron/
+dist-web/
+out/
+release/
+*.tsbuildinfo
+.vite/
+
+# Bí mật: không bao giờ đưa lên GitHub
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+api-keys*.json
+khoa-api*.json
+
+# Dữ liệu chạy thử, phim mẫu của người dùng, video xuất
+user-data/
+library-local/
+exports/
+*.mp4
+*.mov
+
+
+# Nhật ký và tạm
+*.log
+npm-debug.log*
+logs/
+*.tmp
+.cache/
+
+# Hệ điều hành và trình soạn thảo
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Cài đặt Claude Code riêng trên từng máy
+.claude/settings.local.json

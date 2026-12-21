@@ -1,0 +1,64 @@
+name: Dung file cai Windows
+
+# Dựng file cài .exe trên máy Windows của GitHub và đăng lên mục Releases.
+# Chạy khi package.json hoặc chính file này trên nhánh main đổi (thường là tăng "version"), hoặc chạy tay
+# (Actions, Dung file cai Windows, Run workflow).
+# Nếu Releases chưa có bản v<version> thì tạo bản mới kèm file cài; có rồi thì chỉ dựng
+# thử, file cài nằm ở mục Artifacts của lần chạy.
+
+on:
+  push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/phat-hanh.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phat-hanh
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Doc so phien ban
+        id: ver
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+          gh release view "v$v" *> $null
+          if ($LASTEXITCODE -eq 0) { "exists=true" >> $env:GITHUB_OUTPUT } else { "exists=false" >> $env:GITHUB_OUTPUT }
+          exit 0
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Dung file cai
+        run: npm run dist
+      # Kho chứa Artifacts của tài khoản có hạn mức; đầy thì bỏ qua, không chặn bước đăng Releases.
+      - name: Giu file cai trong lan chay
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: file-cai-windows
+          path: dist/*.exe
+          if-no-files-found: error
+      - name: Dang len Releases
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          $exe = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          gh release create $env:TAG $exe.FullName --target $env:GITHUB_SHA --title "AI Studio PCGX $env:TAG" --notes-file .github/ghi-chu-phat-hanh.md

@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+import { SECTIONS } from '../../shared/sections'
+import { isWorkspaceId } from '../../shared/prompts'
+import type { AppInfo } from '../../shared/appInfo'
+import { Sidebar } from './components/Sidebar'
+import { Placeholder } from './screens/Placeholder'
+import { SettingsScreen } from './screens/settings/SettingsScreen'
+import { WorkspaceScreen } from './screens/workspace/WorkspaceScreen'
+import { getAppInfo } from './platform'
+import { useUi } from './store/ui'
+
+export default function App(): React.JSX.Element {
+  const section = useUi((s) => s.section)
+  const setSection = useUi((s) => s.setSection)
+  const [info, setInfo] = useState<AppInfo | null>(null)
+
+  useEffect(() => {
+    void getAppInfo().then(setInfo)
+  }, [])
+
+  // Ctrl+1..6 chuyển mục, theo thứ tự trên thanh bên trái.
+  useEffect(() => {
+    const go = (key: string): void => {
+      const target = SECTIONS[Number(key) - 1]
+      if (target) setSection(target.id)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-6]$/.test(e.key)) {
+        e.preventDefault()
+        go(e.key)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    const off = window.api?.onShortcut(go)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      off?.()
+    }
+  }, [setSection])
+
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]!
+  const workspace = isWorkspaceId(current.id) ? current.id : null
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-canvas font-sans text-sm text-ink md:flex-row">
+      <Sidebar info={info} />
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {workspace ? (
+          <WorkspaceScreen key={workspace} section={current} workspace={workspace} />
+        ) : current.id === 'cai-dat' ? (
+          <SettingsScreen />
+        ) : (
+          <div className="p-6">
+            <Placeholder section={current} />
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

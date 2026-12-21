@@ -1,0 +1,30 @@
+# Đóng gói file cài Windows. Chạy: npm run dist (chỉ chạy được trên Windows). File cài nằm trong thư mục dist.
+appId: vn.thsky.ai-studio-pcgx
+productName: AI Studio PCGX by thsky
+copyright: Copyright 2026 thsky
+directories:
+  output: dist
+  buildResources: build
+# Mã đã được Vite gói hết vào out, không cần chép node_modules.
+files:
+  - out/**
+  - package.json
+asar: true
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: AI-Studio-PCGX-Setup-${version}.${ext}
+nsis:
+  # Cài cho riêng người dùng đang đăng nhập, không cần quyền quản trị.
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: AI Studio PCGX
+  uninstallDisplayName: AI Studio PCGX by thsky
+  # Gỡ app không xóa thư viện ảnh và khóa API đã lưu.
+  deleteAppDataOnUninstall: false
+publish: null

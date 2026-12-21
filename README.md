@@ -1,2 +1,26 @@
-# AI-Studio-PCGX-by-thsky
-AI in one place
+# AI Studio PCGX by thsky
+
+AI in one place.
+
+Phần mềm viết kịch bản và tạo ảnh bằng AI. Có bản cài trên Windows (file .exe) và bản chạy trên trình duyệt, dùng chung một mã nguồn. Dùng khóa API chính thức (OpenAI, Anthropic, Google) và khóa nhà cung cấp trung gian dạng tương thích OpenAI hoặc Anthropic (có sẵn mẫu KingOfAPI).
+
+Trạng thái: xong mã giai đoạn 1 (Cài đặt khóa API, công tắc Dùng API, chat đăng nhập ChatGPT, Claude, Gemini, mẫu prompt, Hộp nhận). Các giai đoạn sau xem KE_HOACH.md.
+
+## Tài liệu
+
+- [KE_HOACH.md](KE_HOACH.md): kế hoạch 5 giai đoạn, bản 4 ngày 21/12/2026, kèm các quyết định đã chốt.
+- [NHAT_KY.md](NHAT_KY.md): nhật ký từng phiên làm việc.
+- [CLAUDE.md](CLAUDE.md): quy tắc cho các phiên Claude trong kho này.
+- [docs/HUONG_DAN_CHAY_THU.md](docs/HUONG_DAN_CHAY_THU.md): cài bằng file .exe, chạy từ mã nguồn, xem bản web.
+
+## Công nghệ
+
+Electron, React, TypeScript, Vite, Tailwind CSS, Zustand, electron-builder (giống AI Cartoon maker).
+
+## Cấu trúc mã
+
+- `src/main`: tiến trình chính của bản Windows (cửa sổ, lưu khóa, gọi API).
+- `src/preload`: cầu nối an toàn giữa giao diện và tiến trình chính (`window.api`).
+- `src/renderer`: giao diện React, dùng cho cả bản Windows và bản web. Chỗ khác nhau giữa hai bản nằm ở `src/renderer/src/platform.ts`.
+- `src/shared`: mã dùng chung, có bài thử vitest.
+- `vite.web.config.ts`: dựng bản web vào thư mục `dist-web`.

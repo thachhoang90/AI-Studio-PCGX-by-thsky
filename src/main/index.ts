@@ -1,0 +1,126 @@
+import { app, BrowserWindow, clipboard, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { join } from 'node:path'
+import { APP_NAME, type AppInfo } from '../shared/appInfo'
+import { isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
+import { MAX_PASTE_LENGTH } from '../shared/inbox'
+import { registerAiIpc } from './aiIpc'
+import { ChatViews } from './chatViews'
+
+function isWebUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'https:' || protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+let mainWindow: BrowserWindow | null = null
+let chatViews: ChatViews | null = null
+
+/** Chỉ nhận lệnh từ giao diện của cửa sổ chính, không nhận từ trang chat nhúng. */
+function fromMainWindow(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
+  return (
+    mainWindow !== null &&
+    !mainWindow.isDestroyed() &&
+    event.sender === mainWindow.webContents &&
+    event.senderFrame === mainWindow.webContents.mainFrame
+  )
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1366,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 640,
+    show: false,
+    title: APP_NAME,
+    backgroundColor: '#F4F5F7',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+  mainWindow = win
+  chatViews = new ChatViews(win, (key) => {
+    if (!win.isDestroyed()) win.webContents.send('shortcut:section', key)
+  })
+  win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    if (mainWindow === win) {
+      mainWindow = null
+      chatViews = null
+    }
+  })
+
+  // Liên kết web mở bằng trình duyệt mặc định, không mở cửa sổ mới trong app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWebUrl(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  // Cửa sổ chính chỉ hiển thị giao diện của app.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url !== win.webContents.getURL()) {
+      event.preventDefault()
+      if (isWebUrl(url)) void shell.openExternal(url)
+    }
+  })
+
+  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+ipcMain.handle('app:info', (event): AppInfo | null => {
+  if (!fromMainWindow(event)) return null
+  return { name: APP_NAME, version: app.getVersion(), platform: 'windows' }
+})
+
+// Chat đăng nhập: giao diện báo vùng trống, tiến trình chính đặt trang chat chính chủ vào đó.
+ipcMain.on('chat:layout', (event, rects: unknown) => {
+  if (fromMainWindow(event)) chatViews?.layout(sanitizeRects(rects))
+})
+
+ipcMain.handle('chat:command', (event, vendor: unknown, cmd: unknown) => {
+  if (fromMainWindow(event) && isVendorId(vendor) && isChatCommand(cmd)) chatViews?.command(vendor, cmd)
+})
+
+ipcMain.handle('chat:states', (event) => (fromMainWindow(event) ? (chatViews?.states() ?? []) : []))
+
+// Khay nhớ: giao diện chỉ gọi khi anh bấm nút chép mẫu hoặc Dán vào Hộp nhận.
+ipcMain.handle('clipboard:write', (event, text: unknown) => {
+  if (!fromMainWindow(event) || typeof text !== 'string' || text.length > MAX_PASTE_LENGTH) return false
+  clipboard.writeText(text)
+  return true
+})
+
+ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.readText() : ''))
+
+registerAiIpc(fromMainWindow)
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
+  app.setAppUserModelId('vn.thsky.ai-studio-pcgx')
+  void app.whenReady().then(() => {
+    createWindow()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}
