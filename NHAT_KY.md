@@ -38,6 +38,22 @@ Bài thử của phần khung app:
 
 Bài thử: xem mục Bài thử giai đoạn 1 trong docs/HUONG_DAN_CHAY_THU.md.
 
+## 21/12/2026, giai đoạn 2: viết bằng API
+
+Đã làm:
+
+- Câu trả lời hiện dần cho cả 3 kiểu API (OpenAI, Anthropic, Gemini), có nút Dừng; bên nào không gửi hiện dần thì app đọc cả câu trả lời một lần. Gửi kèm ảnh và nhiều lượt trò chuyện.
+- Tab Viết kịch bản, chế độ API: điền loại video, chủ đề, độ dài, người xem, giọng văn, ghi chú; bấm Viết kịch bản, chữ hiện dần. Kịch bản theo khuôn cảnh (Hình, Lời, Chữ trên màn hình), cuối có gợi ý tiêu đề và chữ ảnh bìa.
+- Sửa qua trò chuyện: gõ yêu cầu bằng lời thường, model trả về bản đầy đủ đã sửa. Mỗi lần sửa là một bản mới (Bản 1, Bản 2...), bấm để quay lại. Anh sửa thẳng trong khung thì app tự lưu thành bản "Anh tự sửa".
+- Chọn model ngay trên màn hình để so sánh (ví dụ claude-sonnet-5-5 và gpt-6.1-sol), có nút Đặt làm mặc định.
+- Xuất kịch bản ra .docx (tiêu đề, cảnh, gạch đầu dòng, chữ đậm) và .md; chép; đưa vào Hộp nhận. Giữ 30 kịch bản gần nhất trên máy.
+- Tab Tạo ảnh, chế độ API: công cụ chuẩn hoá prompt. Mô tả ngắn tiếng Việt, chọn phong cách, khổ ảnh, model ảnh sẽ dùng (Gemini, GPT Image, Midjourney); có thể gửi kèm ảnh mẫu (kéo thả, dán Ctrl+V hoặc chọn file). Kết quả: prompt tiếng Anh sửa được, bản dịch, 10 ô từng phần (Chủ thể, Ánh sáng, Góc máy...), nút Ghép lại prompt từ các ô, hai phương án khác. Giữ 20 kết quả gần nhất.
+- Trần token theo việc để ví KingOfAPI không bị giữ nhiều tiền: kịch bản 8.000, chuẩn hoá prompt 3.000.
+- Sửa lỗi: tải lại giao diện thì trang chat nhúng không còn đè lên màn hình khác.
+- `npm run check` đạt: 50 bài thử tự động. Đã chạy app thật với một máy chủ API giả trên máy làm việc của Claude: chữ hiện dần, sửa qua trò chuyện, chuẩn hoá prompt đều chạy đúng. Chưa thử với KingOfAPI thật vì máy làm việc không vào được trang đó.
+
+Bài thử: xem mục Bài thử giai đoạn 2 trong docs/HUONG_DAN_CHAY_THU.md.
+
 ## Để sau
 
 - Chọn nơi đưa bản web lên mạng (giai đoạn 5).

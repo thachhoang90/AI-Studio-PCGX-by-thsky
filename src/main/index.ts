@@ -1,4 +1,5 @@
-import { app, BrowserWindow, clipboard, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { APP_NAME, type AppInfo } from '../shared/appInfo'
 import { isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
@@ -50,6 +51,8 @@ function createWindow(): void {
     if (!win.isDestroyed()) win.webContents.send('shortcut:section', key)
   })
   win.once('ready-to-show', () => win.show())
+  // Giao diện tải lại thì ẩn trang chat cho tới khi giao diện báo lại chỗ đặt.
+  win.webContents.on('did-start-loading', () => chatViews?.layout([]))
   win.on('closed', () => {
     if (mainWindow === win) {
       mainWindow = null
@@ -103,6 +106,34 @@ ipcMain.handle('clipboard:write', (event, text: unknown) => {
 ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.readText() : ''))
 
 registerAiIpc(fromMainWindow)
+
+// Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.
+const SAVE_FILTERS = {
+  docx: { name: 'Tài liệu Word', extensions: ['docx'] },
+  md: { name: 'Văn bản Markdown', extensions: ['md'] },
+  txt: { name: 'Văn bản', extensions: ['txt'] }
+} satisfies Record<string, { name: string; extensions: string[] }>
+
+ipcMain.handle('file:saveAs', async (event, name: unknown, kind: unknown, bytes: unknown) => {
+  if (!fromMainWindow(event) || !mainWindow) return { ok: false, error: 'Không được phép' }
+  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt') return { ok: false, error: 'Loại file không hợp lệ.' }
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 20_000_000) return { ok: false, error: 'Nội dung file không hợp lệ.' }
+  const base = typeof name === 'string' ? name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : ''
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: 'Lưu file',
+    defaultPath: join(app.getPath('documents'), `${base || 'kich-ban'}.${kind}`),
+    filters: [{ ...SAVE_FILTERS[kind], extensions: [...SAVE_FILTERS[kind].extensions] }]
+  })
+  if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+  let path = result.filePath
+  if (!path.toLowerCase().endsWith(`.${kind}`)) path += `.${kind}`
+  try {
+    await writeFile(path, bytes)
+    return { ok: true, path }
+  } catch (err) {
+    return { ok: false, error: `Không ghi được file: ${err instanceof Error ? err.message : 'lỗi'}` }
+  }
+})
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()

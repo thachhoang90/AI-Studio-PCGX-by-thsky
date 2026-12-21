@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { KINGOFAPI_ID } from '../shared/ai'
+import { KINGOFAPI_ID, type StreamEvent } from '../shared/ai'
 import { AiClient, type Fetcher } from './aiClient'
 import { AiStore, type Cipher } from './aiStore'
 
@@ -85,5 +85,90 @@ describe('thử kết nối và hỏi', () => {
     const r = await new AiClient(store, fetcher).test(KINGOFAPI_ID)
     expect(r).toMatchObject({ ok: false })
     if (!r.ok) expect(r.error).toContain('không đúng')
+  })
+})
+
+describe('hiện dần', () => {
+  async function setup(): Promise<AiStore> {
+    const store = new AiStore(join(dir, 'k.json'), cipher)
+    await store.load()
+    await store.setKey(KINGOFAPI_ID, 'sk-abcdef123')
+    await store.update((s) => {
+      s.tasks.kich_ban = { conn: KINGOFAPI_ID, model: 'claude-sonnet-5-5' }
+    })
+    return store
+  }
+
+  it('gửi từng mẩu rồi báo xong', async () => {
+    const store = await setup()
+    const enc = new TextEncoder()
+    const fetcher: Fetcher = async () => ({
+      status: 200,
+      ok: true,
+      contentType: 'text/event-stream',
+      text: async () => '',
+      chunks: async function* () {
+        yield enc.encode('data: {"choices":[{"delta":{"content":"Cảnh "}}]}\n\nda')
+        yield enc.encode('ta: {"choices":[{"delta":{"content":"một"}}]}\n\ndata: [DONE]\n\n')
+      }
+    })
+    const client = new AiClient(store, fetcher)
+    const t = client.resolve('kich_ban')
+    if (typeof t === 'string') throw new Error(t)
+    const events: StreamEvent[] = []
+    await client.stream('s-1', t, { prompt: 'viết' }, new AbortController().signal, (e) => events.push(e))
+    expect(events.filter((e) => e.type === 'delta').map((e) => (e as { text: string }).text)).toEqual(['Cảnh ', 'một'])
+    expect(events.at(-1)).toMatchObject({ type: 'done', text: 'Cảnh một', stopped: false })
+  })
+
+  it('bên kia không hỗ trợ hiện dần thì đọc cả câu trả lời', async () => {
+    const store = await setup()
+    const fetcher: Fetcher = async () => ({
+      status: 200,
+      ok: true,
+      contentType: 'application/json',
+      text: async () => JSON.stringify({ choices: [{ message: { content: 'Trọn câu' }, finish_reason: 'stop' }] })
+    })
+    const client = new AiClient(store, fetcher)
+    const t = client.resolve('kich_ban')
+    if (typeof t === 'string') throw new Error(t)
+    const events: StreamEvent[] = []
+    await client.stream('s-2', t, { prompt: 'viết' }, new AbortController().signal, (e) => events.push(e))
+    expect(events.at(-1)).toMatchObject({ type: 'done', text: 'Trọn câu' })
+  })
+
+  it('bấm Dừng thì giữ phần đã nhận', async () => {
+    const store = await setup()
+    const enc = new TextEncoder()
+    const controller = new AbortController()
+    const fetcher: Fetcher = async (_u, init) => ({
+      status: 200,
+      ok: true,
+      contentType: 'text/event-stream',
+      text: async () => '',
+      chunks: async function* () {
+        yield enc.encode('data: {"choices":[{"delta":{"content":"Một phần"}}]}\n\n')
+        controller.abort()
+        if (init.signal.aborted) throw new Error('aborted')
+      }
+    })
+    const client = new AiClient(store, fetcher)
+    const t = client.resolve('kich_ban')
+    if (typeof t === 'string') throw new Error(t)
+    const events: StreamEvent[] = []
+    await client.stream('s-3', t, { prompt: 'viết' }, controller.signal, (e) => events.push(e))
+    expect(events.at(-1)).toMatchObject({ type: 'done', text: 'Một phần', stopped: true })
+  })
+
+  it('báo lỗi khi khóa sai', async () => {
+    const store = await setup()
+    const fetcher: Fetcher = async () => ({ status: 401, ok: false, text: async () => '{"error":{"message":"bad"}}' })
+    const client = new AiClient(store, fetcher)
+    const t = client.resolve('kich_ban')
+    if (typeof t === 'string') throw new Error(t)
+    const events: StreamEvent[] = []
+    await client.stream('s-4', t, { prompt: 'viết' }, new AbortController().signal, (e) => events.push(e))
+    expect(events).toHaveLength(1)
+    expect(events[0]!.type).toBe('error')
   })
 })

@@ -1,9 +1,11 @@
-import { app, ipcMain, net, safeStorage, type IpcMainInvokeEvent } from 'electron'
+import { app, ipcMain, net, safeStorage, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { join } from 'node:path'
 import {
   MAX_RELAYS,
   PROMPT_MAX,
   QUICK_MAX_TOKENS,
+  TASK_MAX_TOKENS,
+  cleanAskRequest,
   cleanBaseUrl,
   cleanKey,
   cleanName,
@@ -15,6 +17,7 @@ import {
   type AiAck,
   type AiStatus,
   type AskResult,
+  type StreamEvent,
   type TestResult
 } from '../shared/ai'
 import { AiClient, type Fetcher } from './aiClient'
@@ -33,7 +36,25 @@ const cipher: Cipher = {
 
 const fetcher: Fetcher = async (url, init) => {
   const res = await net.fetch(url, { method: init.method, headers: init.headers, body: init.body, signal: init.signal })
-  return { status: res.status, ok: res.ok, text: () => res.text() }
+  return {
+    status: res.status,
+    ok: res.ok,
+    contentType: res.headers.get('content-type') ?? '',
+    text: () => res.text(),
+    chunks: async function* () {
+      if (!res.body) return
+      const reader = res.body.getReader()
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) return
+          if (value) yield value
+        }
+      } finally {
+        reader.releaseLock()
+      }
+    }
+  }
 }
 
 let store: AiStore | null = null
@@ -158,5 +179,44 @@ export function registerAiIpc(isTrusted: (event: IpcMainInvokeEvent) => boolean)
     if (!isAiTask(task)) return denied
     if (typeof prompt !== 'string' || prompt.length > PROMPT_MAX) return { ok: false, error: 'Câu hỏi không hợp lệ.' }
     return (await ready()).client.askForTask(task, { prompt, maxTokens: QUICK_MAX_TOKENS })
+  })
+
+  // Câu trả lời hiện dần (giai đoạn 2). Giao diện đặt mã cho lượt gửi; tiến trình chính gửi từng mẩu
+  // qua kênh ai:stream. Mỗi lúc chỉ chạy tối đa 4 lượt, bấm Dừng thì hủy lượt đó.
+  const running = new Map<string, { controller: AbortController; sender: WebContents }>()
+
+  ipcMain.handle('ai:streamStart', async (event, id: unknown, target: unknown, request: unknown) => {
+    if (!isTrusted(event)) return denied
+    if (typeof id !== 'string' || !/^[a-z0-9-]{6,40}$/.test(id) || running.has(id)) return { ok: false, error: 'Mã lượt gửi không hợp lệ.' }
+    if (running.size >= 4) return { ok: false, error: 'Đang có quá nhiều lượt gửi. Chờ một lượt xong rồi thử lại.' }
+    const t = target !== null && typeof target === 'object' ? (target as Record<string, unknown>) : {}
+    const task = t['task']
+    if (!isAiTask(task)) return { ok: false, error: 'Việc không hợp lệ.' }
+    const connId = t['conn']
+    const model = t['model']
+    if (connId !== undefined && !isConnId(connId)) return { ok: false, error: 'Kết nối không hợp lệ.' }
+    if (model !== undefined && !isModelName(model)) return { ok: false, error: 'Tên model không hợp lệ.' }
+    const req = cleanAskRequest(request)
+    if (typeof req === 'string') return { ok: false, error: req }
+    req.maxTokens = Math.min(req.maxTokens ?? TASK_MAX_TOKENS[task], TASK_MAX_TOKENS[task])
+    const { client: c } = await ready()
+    const resolved = c.resolve(task, connId as string | undefined, model as string | undefined)
+    if (typeof resolved === 'string') return { ok: false, error: resolved }
+    const controller = new AbortController()
+    const sender = event.sender
+    running.set(id, { controller, sender })
+    const emit = (e: StreamEvent): void => {
+      if (!sender.isDestroyed()) sender.send('ai:stream', e)
+    }
+    void c.stream(id, resolved, req, controller.signal, emit).finally(() => running.delete(id))
+    return { ok: true, model: resolved.model, conn: resolved.conn.id }
+  })
+
+  ipcMain.handle('ai:streamStop', (event, id: unknown) => {
+    if (!isTrusted(event) || typeof id !== 'string') return false
+    const r = running.get(id)
+    if (!r || r.sender !== event.sender) return false
+    r.controller.abort()
+    return true
   })
 }

@@ -224,7 +224,7 @@ Bảng gộp:
 ### Giai đoạn 1. Nền tảng và chat đăng nhập
 
 - Mục tiêu: khung app có 6 mục; Cài đặt nhập khóa chính thức và khóa KingOfAPI, thử kết nối, tải danh sách model; công tắc Dùng API ở mỗi tab; chat đăng nhập ChatGPT, Claude, Gemini trong cả 3 tab, kèm cột mẫu prompt và Hộp nhận.
-- Trạng thái: đã làm xong mã, qua kiểm tra tự động; chờ anh thử bản cài.
+- Trạng thái: xong, bản cài v0.1.0.
 - Anh thấy: cài .exe, mở app, dán khóa KingOfAPI báo xanh; tắt công tắc API thì tab hiện trang chat chính chủ, đăng nhập một lần dùng được ở cả 3 tab.
 - Cách thử: dán khóa thật và một khóa sai; đăng nhập Claude và Gemini; chép một mẫu prompt vào chat, dán câu trả lời vào Hộp nhận.
 - Mốc: từ đây app dùng được hằng ngày bằng tài khoản sẵn có, chưa tốn tiền API.
@@ -232,6 +232,7 @@ Bảng gộp:
 ### Giai đoạn 2. Viết bằng API
 
 - Mục tiêu: tab Viết kịch bản chế độ API (chữ hiện dần, mẫu kịch bản, sửa qua trò chuyện, xuất .docx); công cụ chuẩn hoá prompt trong tab Tạo ảnh (mô tả ngắn ra prompt có cấu trúc, sửa từng ô, bản tiếng Anh kèm bản dịch, ảnh ra prompt).
+- Trạng thái: xong mã, bản cài v0.2.0; chờ anh thử với khóa KingOfAPI thật.
 - Anh thấy: viết xong một kịch bản thật bằng claude-sonnet-5-5 qua KingOfAPI; gõ một câu tiếng Việt, bấm Chuẩn hoá, ra prompt chi tiết.
 - Cách thử: sửa một cảnh qua trò chuyện, xuất .docx; chép prompt sang Gemini so với prompt anh tự viết.
 

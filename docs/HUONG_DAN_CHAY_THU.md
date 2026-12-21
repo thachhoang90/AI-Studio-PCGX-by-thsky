@@ -62,3 +62,17 @@ PowerShell in ra một địa chỉ dạng http://localhost:5173. Mở địa ch
 8. Bật công tắc Dùng API: khung chat biến mất, hiện ô Hỏi nhanh. Gõ một câu, bấm Gửi: câu trả lời hiện ra kèm tên model và số giây. Mỗi lần gửi tốn một ít tiền ví KingOfAPI.
 9. Mở Trợ lý code: công tắc Dùng API đang bật sẵn. Tắt app, mở lại: mỗi tab vẫn giữ chế độ anh chọn lần trước, Hộp nhận vẫn còn.
 10. Bấm Ctrl+1 đến Ctrl+6 để chuyển nhanh giữa 6 mục, kể cả khi con trỏ đang trong khung chat.
+
+## Bài thử giai đoạn 2
+
+Cần khóa KingOfAPI đã lưu và bấm Thử kết nối ở Cài đặt (xem bài thử giai đoạn 1).
+
+1. Vào Viết kịch bản, bật công tắc Dùng API. Điền chủ đề, bấm Viết kịch bản: chữ hiện dần trong khung bên phải, có nút Dừng.
+2. Khi xong, gõ vào ô dưới cùng một yêu cầu sửa (ví dụ "rút còn 45 giây, mở đầu bằng một câu hỏi"), bấm Sửa: hiện Bản 2. Bấm Bản 1 để xem lại bản cũ.
+3. Sửa vài chữ thẳng trong khung: app tạo bản "Anh tự sửa". Tắt app, mở lại: kịch bản và các bản vẫn còn.
+4. Bấm Xuất .docx, chọn nơi lưu, mở file bằng Word: tiêu đề, các cảnh và chữ đậm hiện đúng.
+5. Ở ô Model trên cùng, chọn gpt-6.1-sol, viết lại cùng chủ đề để so với claude-sonnet-5-5. Thích model nào thì bấm Đặt làm mặc định.
+6. Bấm Dừng giữa lúc đang viết: phần đã viết được giữ thành một bản.
+7. Vào Tạo ảnh, bật Dùng API. Gõ "cô gái đạp xe qua phố cổ Hà Nội buổi sáng mùa thu", chọn Điện ảnh, bấm Chuẩn hoá: hiện prompt tiếng Anh, bản dịch, 10 ô từng phần và 2 phương án khác.
+8. Sửa một ô (ví dụ Ánh sáng), bấm Ghép lại prompt từ các ô: prompt tiếng Anh đổi theo. Bấm Chép, dán sang Gemini hoặc công cụ ảnh khác để so với prompt anh tự viết.
+9. Kéo một ảnh vào ô Ảnh mẫu, gõ điều muốn đổi, bấm Chuẩn hoá: AI mô tả ảnh thành prompt. Model DeepSeek bản 1017 không đọc được ảnh; nếu báo lỗi, chọn model Claude hoặc GPT.

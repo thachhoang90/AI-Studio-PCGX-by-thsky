@@ -175,11 +175,76 @@ export interface HttpRequest {
   body?: string
 }
 
+export const IMAGE_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number]
+
+/** Ảnh gửi kèm (đã thu nhỏ ở giao diện), base64 không kèm tiền tố data:. */
+export interface AskImage {
+  mediaType: ImageMediaType
+  data: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  text: string
+  images?: AskImage[]
+}
+
 export interface AskRequest {
-  prompt: string
+  /** Câu hỏi một lượt. Dùng messages khi cần nhiều lượt (sửa qua trò chuyện). */
+  prompt?: string
+  messages?: ChatMessage[]
   system?: string
   /** Trần độ dài câu trả lời (token). Bên trung gian giữ tiền theo trần này nên luôn đặt. */
   maxTokens?: number
+}
+
+export const IMAGES_MAX = 4
+export const IMAGE_B64_MAX = 4_000_000
+export const MESSAGES_MAX = 40
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+export function messagesOf(req: AskRequest): ChatMessage[] {
+  return req.messages ?? [{ role: 'user', text: req.prompt ?? '' }]
+}
+
+/** Kiểm tra yêu cầu từ giao diện trước khi gửi. Trả về bản đã làm sạch, hoặc câu báo lỗi. */
+export function cleanAskRequest(value: unknown): AskRequest | string {
+  const r = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : null
+  if (!r) return 'Yêu cầu không hợp lệ.'
+  const system = r['system']
+  if (system !== undefined && (typeof system !== 'string' || system.length > SYSTEM_MAX)) return 'Phần hướng dẫn quá dài.'
+  const maxTokens = r['maxTokens']
+  if (maxTokens !== undefined && (typeof maxTokens !== 'number' || !Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 32_000)) {
+    return 'Trần token không hợp lệ.'
+  }
+  const raw = Array.isArray(r['messages']) ? r['messages'] : typeof r['prompt'] === 'string' ? [{ role: 'user', text: r['prompt'] }] : null
+  if (!raw || raw.length === 0 || raw.length > MESSAGES_MAX) return 'Chưa có nội dung để gửi.'
+  const messages: ChatMessage[] = []
+  let total = 0
+  for (const item of raw) {
+    const m = item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : null
+    if (!m || (m['role'] !== 'user' && m['role'] !== 'assistant') || typeof m['text'] !== 'string') return 'Tin nhắn không hợp lệ.'
+    total += m['text'].length
+    const images: AskImage[] = []
+    if (m['images'] !== undefined) {
+      if (!Array.isArray(m['images']) || m['images'].length > IMAGES_MAX) return 'Quá nhiều ảnh gửi kèm.'
+      for (const im of m['images']) {
+        const o = im !== null && typeof im === 'object' ? (im as Record<string, unknown>) : {}
+        const data = o['data']
+        if (!(IMAGE_MEDIA_TYPES as readonly unknown[]).includes(o['mediaType'])) return 'Ảnh phải là JPG, PNG hoặc WebP.'
+        if (typeof data !== 'string' || data.length === 0 || data.length > IMAGE_B64_MAX || data.length % 4 !== 0 || !BASE64.test(data)) {
+          return 'Ảnh gửi kèm hỏng hoặc quá lớn.'
+        }
+        images.push({ mediaType: o['mediaType'] as ImageMediaType, data })
+      }
+    }
+    messages.push(images.length ? { role: m['role'], text: m['text'], images } : { role: m['role'], text: m['text'] })
+  }
+  if (total > PROMPT_MAX) return 'Nội dung gửi đi quá dài.'
+  if (messages[messages.length - 1]!.role !== 'user') return 'Tin cuối phải là của anh.'
+  if (!messages.some((m) => m.text.trim() || m.images?.length)) return 'Câu hỏi đang trống.'
+  return { messages, ...(typeof system === 'string' && system ? { system } : {}), ...(typeof maxTokens === 'number' ? { maxTokens } : {}) }
 }
 
 const ANTHROPIC_VERSION = '2023-06-01'
@@ -204,21 +269,33 @@ export function buildListModels(conn: Connection, key: string): HttpRequest {
   }
 }
 
-export function buildAsk(conn: Connection, key: string, model: string, req: AskRequest): HttpRequest {
+/** stream: true thì xin câu trả lời hiện dần (dạng server-sent events). */
+export function buildAsk(conn: Connection, key: string, model: string, req: AskRequest, stream = false): HttpRequest {
   const json = { 'content-type': 'application/json' }
   const maxTokens = req.maxTokens ?? 4096
+  const messages = messagesOf(req)
   switch (conn.compat) {
     case 'openai': {
-      const messages: { role: string; content: string }[] = []
-      if (req.system) messages.push({ role: 'system', content: req.system })
-      messages.push({ role: 'user', content: req.prompt })
+      const out: { role: string; content: unknown }[] = []
+      if (req.system) out.push({ role: 'system', content: req.system })
+      for (const m of messages) {
+        out.push({
+          role: m.role,
+          content: m.images?.length
+            ? [
+                ...m.images.map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mediaType};base64,${im.data}` } })),
+                { type: 'text', text: m.text }
+              ]
+            : m.text
+        })
+      }
       // OpenAI chính thức dùng max_completion_tokens; bên trung gian quen với max_tokens.
       const limit = conn.kind === 'official' ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }
       return {
         url: `${conn.baseUrl}/chat/completions`,
         method: 'POST',
         headers: { ...json, Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, messages, ...limit })
+        body: JSON.stringify({ model, messages: out, ...limit, ...(stream ? { stream: true } : {}) })
       }
     }
     case 'anthropic':
@@ -230,20 +307,118 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
           model,
           max_tokens: maxTokens,
           ...(req.system ? { system: req.system } : {}),
-          messages: [{ role: 'user', content: req.prompt }]
+          ...(stream ? { stream: true } : {}),
+          messages: messages.map((m) => ({
+            role: m.role,
+            content: m.images?.length
+              ? [
+                  ...m.images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.data } })),
+                  { type: 'text', text: m.text }
+                ]
+              : m.text
+          }))
         })
       }
     case 'gemini':
       return {
-        url: `${conn.baseUrl}/models/${encodeURIComponent(model)}:generateContent`,
+        url: `${conn.baseUrl}/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
         method: 'POST',
         headers: { ...json, 'x-goog-api-key': key },
         body: JSON.stringify({
           ...(req.system ? { systemInstruction: { parts: [{ text: req.system }] } } : {}),
-          contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
+          contents: messages.map((m) => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [...(m.images ?? []).map((im) => ({ inline_data: { mime_type: im.mediaType, data: im.data } })), { text: m.text }]
+          })),
           generationConfig: { maxOutputTokens: maxTokens }
         })
       }
+  }
+}
+
+// ---------- Câu trả lời hiện dần ----------
+
+/** Tách luồng server-sent events thành từng khối dữ liệu (dòng data:). */
+export class SseParser {
+  private buffer = ''
+
+  push(chunk: string): string[] {
+    this.buffer += chunk.replace(/\r\n?/g, '\n')
+    const out: string[] = []
+    let idx: number
+    while ((idx = this.buffer.indexOf('\n\n')) !== -1) {
+      const block = this.buffer.slice(0, idx)
+      this.buffer = this.buffer.slice(idx + 2)
+      const data = block
+        .split('\n')
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).replace(/^ /, ''))
+        .join('\n')
+      if (data) out.push(data)
+    }
+    return out
+  }
+
+  /** Phần còn lại khi luồng đóng mà không có dòng trống cuối. */
+  flush(): string[] {
+    const rest = this.buffer
+    this.buffer = ''
+    return rest.trim() ? this.push(`${rest}\n\n`) : []
+  }
+}
+
+export interface StreamPiece {
+  text?: string
+  /** Câu trả lời bị cắt vì chạm trần token. */
+  truncated?: boolean
+  error?: string
+}
+
+/** Đọc một khối dữ liệu của luồng theo kiểu API. */
+export function parseStreamData(conn: Connection, data: string): StreamPiece {
+  if (data === '[DONE]') return {}
+  let obj: Record<string, unknown> | null
+  try {
+    obj = asObject(JSON.parse(data))
+  } catch {
+    return {}
+  }
+  if (!obj) return {}
+  const err = asObject(obj['error'])
+  if (err || obj['type'] === 'error') {
+    const msg = typeof err?.['message'] === 'string' ? err['message'].slice(0, 300) : 'lỗi không rõ'
+    return { error: `${conn.name} báo lỗi giữa chừng: ${msg}` }
+  }
+  switch (conn.compat) {
+    case 'openai': {
+      const choice = asObject(asArray(obj['choices'])[0])
+      const delta = asObject(choice?.['delta'])
+      const text = typeof delta?.['content'] === 'string' ? delta['content'] : undefined
+      return { ...(text ? { text } : {}), ...(choice?.['finish_reason'] === 'length' ? { truncated: true } : {}) }
+    }
+    case 'anthropic': {
+      if (obj['type'] === 'content_block_delta') {
+        const delta = asObject(obj['delta'])
+        return delta?.['type'] === 'text_delta' && typeof delta['text'] === 'string' ? { text: delta['text'] } : {}
+      }
+      if (obj['type'] === 'message_delta') {
+        const reason = asObject(obj['delta'])?.['stop_reason']
+        if (reason === 'max_tokens') return { truncated: true }
+        if (reason === 'refusal') return { error: 'Model từ chối trả lời câu này.' }
+      }
+      return {}
+    }
+    case 'gemini': {
+      const blocked = asObject(obj['promptFeedback'])?.['blockReason']
+      if (typeof blocked === 'string') return { error: `Gemini chặn câu hỏi (${blocked}).` }
+      const cand = asObject(asArray(obj['candidates'])[0])
+      const text = asArray(asObject(cand?.['content'])?.['parts'])
+        .map((p) => asObject(p))
+        .filter((p) => typeof p?.['text'] === 'string' && p['thought'] !== true)
+        .map((p) => p!['text'] as string)
+        .join('')
+      return { ...(text ? { text } : {}), ...(cand?.['finishReason'] === 'MAX_TOKENS' ? { truncated: true } : {}) }
+    }
   }
 }
 
@@ -479,6 +654,23 @@ export type AiResult<T> = ({ ok: true } & T) | { ok: false; error: string }
 export type AiAck = AiResult<object>
 export type TestResult = AiResult<{ models: ModelInfo[] }>
 export type AskResult = AiResult<{ text: string; truncated: boolean; ms: number; model: string; conn: string }>
+
+/** Tin tiến trình chính gửi sang giao diện trong lúc câu trả lời hiện dần. */
+export type StreamEvent =
+  | { id: string; type: 'delta'; text: string }
+  | { id: string; type: 'done'; text: string; truncated: boolean; ms: number; model: string; conn: string; stopped: boolean }
+  | { id: string; type: 'error'; error: string }
+
+export interface StreamTarget {
+  /** Việc dùng để lấy kết nối và model mặc định. */
+  task: AiTask
+  /** Chọn model khác cho lần này (để so sánh), không đổi mặc định. */
+  conn?: string
+  model?: string
+}
+
+/** Trần token theo việc. Bên trung gian giữ tiền ví theo trần này, nên không đặt quá cao. */
+export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, chuan_hoa: 3000, code: 8000 }
 export type AddRelayResult = AiResult<{ id: string }>
 
 export interface RelayInput {

@@ -1,6 +1,9 @@
 import type { Section } from '../../../../shared/sections'
 import type { WorkspaceId } from '../../../../shared/prompts'
+import { isDesktop } from '../../platform'
 import { useWorkspace } from '../../store/workspace'
+import { PromptToolScreen } from '../prompt/PromptToolScreen'
+import { ScriptApiScreen } from '../script/ScriptApiScreen'
 import { ApiView } from './ApiView'
 import { InboxPanel } from './InboxPanel'
 import { LoginView } from './LoginView'
@@ -61,7 +64,13 @@ export function WorkspaceScreen({ section, workspace }: { section: Section; work
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <ApiView workspace={workspace} />
+          {isDesktop() && workspace === 'kich-ban' ? (
+            <ScriptApiScreen />
+          ) : isDesktop() && workspace === 'tao-anh' ? (
+            <PromptToolScreen />
+          ) : (
+            <ApiView workspace={workspace} />
+          )}
         </div>
       )}
     </div>
