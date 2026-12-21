@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { KINGOFAPI_ID, KINGOFAPI_URLS, type RelayCompat } from '../../../../shared/ai'
-import { isDesktop } from '../../platform'
+import { hasApi, isWeb } from '../../platform'
 import { useAi } from '../../store/ai'
 import { ConnectionCard } from './ConnectionCard'
 import { TaskModels } from './TaskModels'
+import { WebCorsProxy, WebVault } from './WebVault'
 
 function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>; hasKingOfApi: boolean }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -86,7 +87,7 @@ export function SettingsScreen(): React.JSX.Element {
     void refresh()
   }, [refresh])
 
-  if (!isDesktop()) {
+  if (!hasApi()) {
     return (
       <section className="mx-auto max-w-3xl px-6 py-6">
         <h1 className="text-[17px] font-bold">Cài đặt khóa API</h1>
@@ -107,13 +108,17 @@ export function SettingsScreen(): React.JSX.Element {
       <header>
         <h1 className="text-[17px] font-bold">Cài đặt khóa API</h1>
         <p className="mt-1 text-[13px] leading-relaxed text-muted">
-          Khóa được mã hóa bằng tài khoản Windows của anh và chỉ dùng để gửi yêu cầu từ máy này. App không hiện lại khóa, chỉ hiện 4 ký tự
-          cuối. Thử kết nối chỉ tải danh sách model, không tốn tiền.
+          {isWeb()
+            ? 'Bản web: khóa được mã hóa bằng mật khẩu két của anh và lưu trong trình duyệt này, không gửi về đâu ngoài bên cung cấp API. Chỉ dùng bản web trên máy của anh.'
+            : 'Khóa được mã hóa bằng tài khoản Windows của anh và chỉ dùng để gửi yêu cầu từ máy này.'}{' '}
+          App không hiện lại khóa, chỉ hiện 4 ký tự cuối. Thử kết nối chỉ tải danh sách model, không tốn tiền.
         </p>
-        {!status.canEncrypt ? (
+        {!status.canEncrypt && !isWeb() ? (
           <p className="mt-2 text-[13px] font-semibold text-danger">Máy này chưa mã hóa được khóa nên app không lưu khóa.</p>
         ) : null}
       </header>
+
+      <WebVault onChanged={refresh} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-[14px] font-semibold">Bên trung gian</h2>
@@ -134,6 +139,8 @@ export function SettingsScreen(): React.JSX.Element {
         <h2 className="text-[14px] font-semibold">Model cho từng việc</h2>
         <TaskModels status={status} onChanged={refresh} />
       </section>
+
+      <WebCorsProxy />
     </div>
   )
 }

@@ -81,6 +81,20 @@ Bài thử: xem mục Bài thử giai đoạn 3 trong docs/HUONG_DAN_CHAY_THU.md
 
 Bài thử: xem mục Bài thử giai đoạn 4 trong docs/HUONG_DAN_CHAY_THU.md.
 
+## 21/12/2026, giai đoạn 5: bản web và hoàn thiện
+
+Đã làm:
+
+- Bản web dùng đủ chế độ API như app Windows: viết kịch bản, chuẩn hoá prompt, tạo ảnh Gemini, Trợ lý code, Thư viện, Dự án, Chi phí. Dữ liệu lưu trong IndexedDB của trình duyệt, không đồng bộ với app Windows.
+- Két khóa của bản web: khóa API mã hóa bằng mật khẩu anh đặt (PBKDF2 310.000 vòng và AES-GCM của trình duyệt). Mật khẩu không lưu; mỗi lần mở trang nhập lại; khóa đã giải mã chỉ nằm trong bộ nhớ của thẻ. Có nút Khóa lại ngay và Quên mật khẩu (xóa két). Két đang khóa thì đầu trang có dòng nhắc Mở két.
+- Gọi API từ trình duyệt: OpenAI, Anthropic (kèm dòng cho phép gọi từ trình duyệt), Google gọi thẳng. Bên trung gian không cho gọi từ trang web thì đặt Địa chỉ chuyển tiếp; mẫu Worker Cloudflare ở docs/cloudflare-worker.js, chỉ chuyển tới máy chủ KingOfAPI và chỉ nhận lời gọi từ trang bản web.
+- Bản web: chính sách bảo mật của trang chỉ mở thêm kết nối https cho lời gọi API; mã chạy vẫn chỉ từ chính trang.
+- Quy trình GitHub Actions mới "Dua ban web len GitHub Pages": mỗi lần đẩy lên main thì dựng và đưa bản web lên Pages. Pages chưa bật thì chỉ nhắc, không báo lỗi.
+- Mục Hướng dẫn mới trong app (Ctrl+7): bắt đầu trong 3 bước, các tab, giữ khóa an toàn, bản web, phím tắt, xử lý lỗi.
+- Sửa nhỏ: chi phí tháng hiện cả trên bản web; nút Mở thư mục ẩn trên bản web.
+- `npm run check` đạt: 80 bài thử tự động. Đã chạy bản web thật trong trình duyệt với máy chủ giả: đặt mật khẩu két, lưu khóa (kiểm tra kho trình duyệt không chứa khóa dạng chữ thường), tải lại trang thì két khóa, mở két, viết kịch bản, tạo 2 ảnh, Trợ lý code có xem trước, Thư viện, Chi phí đều chạy đúng.
+
+Bài thử: xem mục Bài thử giai đoạn 5 trong docs/HUONG_DAN_CHAY_THU.md.
+
 ## Để sau
 
-- Chọn nơi đưa bản web lên mạng (giai đoạn 5).

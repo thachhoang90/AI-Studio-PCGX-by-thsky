@@ -1,3 +1,4 @@
+import { isDesktop } from '../../platform'
 import { useEffect, useRef, useState } from 'react'
 import type { AskImage } from '../../../../shared/ai'
 import { GEMINI_IMAGE_MODELS, IMAGE_COUNT_MAX, REF_IMAGES_MAX, isImageAspect } from '../../../../shared/imageGen'
@@ -32,9 +33,11 @@ function ResultCard({ id, onVary, onView }: { id: string; onVary: (id: string) =
         <button type="button" className={btn} onClick={() => onVary(id)}>
           Biến thể
         </button>
-        <button type="button" className={btn} onClick={() => void window.api?.library.reveal(id)}>
-          Mở thư mục
-        </button>
+        {isDesktop() ? (
+          <button type="button" className={btn} onClick={() => void window.api?.library.reveal(id)}>
+            Mở thư mục
+          </button>
+        ) : null}
         <button type="button" className={`${btn} ml-auto text-muted`} onClick={() => forget([id])} title="Ảnh vẫn còn trong Thư viện">
           Ẩn
         </button>
@@ -88,7 +91,13 @@ export function ImagePanel(): React.JSX.Element {
     setError('')
     setNote('')
     try {
-      const r = await window.api.images.generate({ model: g.model, prompt, aspect, count: g.count, refs: useRefs.map((x) => x.image) })
+      const r = await window.api.images.generate({
+        model: g.model,
+        prompt,
+        aspect,
+        count: g.count,
+        refs: useRefs.map((x) => x.image)
+      })
       if (!r.ok) return setError(r.error)
       g.addRecent(r.items.map((i) => i.id))
       void refreshLibrary()
@@ -177,7 +186,9 @@ export function ImagePanel(): React.JSX.Element {
         </div>
       </div>
       <div>
-        <p className="text-[12px] font-semibold text-muted">Ảnh tham chiếu (tối đa {REF_IMAGES_MAX}, không bắt buộc): nhân vật, sản phẩm hay phong cách cần giữ</p>
+        <p className="text-[12px] font-semibold text-muted">
+          Ảnh tham chiếu (tối đa {REF_IMAGES_MAX}, không bắt buộc): nhân vật, sản phẩm hay phong cách cần giữ
+        </p>
         <div className="mt-1 flex flex-wrap items-start gap-2">
           {refs.map((r, i) => (
             <div key={i} className="relative">

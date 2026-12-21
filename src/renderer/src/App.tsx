@@ -9,6 +9,8 @@ import { ProjectsScreen } from './screens/library/ProjectsScreen'
 import { useLibrarySync } from './lib/librarySync'
 import { SettingsScreen } from './screens/settings/SettingsScreen'
 import { WorkspaceScreen } from './screens/workspace/WorkspaceScreen'
+import { HelpScreen } from './screens/HelpScreen'
+import { WebLockBanner } from './components/WebLockBanner'
 import { getAppInfo } from './platform'
 import { useUi } from './store/ui'
 
@@ -22,14 +24,14 @@ export default function App(): React.JSX.Element {
     void getAppInfo().then(setInfo)
   }, [])
 
-  // Ctrl+1..6 chuyển mục, theo thứ tự trên thanh bên trái.
+  // Ctrl+1..7 chuyển mục, theo thứ tự trên thanh bên trái.
   useEffect(() => {
     const go = (key: string): void => {
       const target = SECTIONS[Number(key) - 1]
       if (target) setSection(target.id)
     }
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-6]$/.test(e.key)) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-7]$/.test(e.key)) {
         e.preventDefault()
         go(e.key)
       }
@@ -48,7 +50,8 @@ export default function App(): React.JSX.Element {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-canvas font-sans text-sm text-ink md:flex-row">
       <Sidebar info={info} />
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <WebLockBanner />
         {workspace ? (
           <WorkspaceScreen key={workspace} section={current} workspace={workspace} />
         ) : current.id === 'cai-dat' ? (
@@ -57,6 +60,8 @@ export default function App(): React.JSX.Element {
           <LibraryScreen />
         ) : current.id === 'du-an' ? (
           <ProjectsScreen />
+        ) : current.id === 'huong-dan' ? (
+          <HelpScreen />
         ) : (
           <div className="p-6">
             <Placeholder section={current} />

@@ -4,7 +4,10 @@ AI in one place.
 
 Phần mềm viết kịch bản và tạo ảnh bằng AI. Có bản cài trên Windows (file .exe) và bản chạy trên trình duyệt, dùng chung một mã nguồn. Dùng khóa API chính thức (OpenAI, Anthropic, Google) và khóa nhà cung cấp trung gian dạng tương thích OpenAI hoặc Anthropic (có sẵn mẫu KingOfAPI).
 
-Trạng thái: xong giai đoạn 4 (Trợ lý code: trò chuyện, AI hỏi lại bằng nút chọn, tự tạo và sửa file, xem trước, Hoàn tác, tải .zip). Các giai đoạn trước: viết kịch bản và chuẩn hoá prompt bằng API, tạo ảnh Gemini, Thư viện, Dự án, Chi phí. Các giai đoạn sau xem KE_HOACH.md.
+Trạng thái: bản 1.0.0, đủ 5 giai đoạn: chat đăng nhập trong app, viết kịch bản và chuẩn hoá prompt bằng API, tạo ảnh Gemini, Thư viện, Dự án, Chi phí, Trợ lý code, bản web, hướng dẫn trong app.
+
+- Bản cài Windows: mục Releases của kho, file AI-Studio-PCGX-Setup-<phiên bản>.exe.
+- Bản web: https://thachhoang90.github.io/AI-Studio-PCGX-by-thsky/ (sau khi bật GitHub Pages, xem docs/HUONG_DAN_CHAY_THU.md). Bản web lưu khóa và dữ liệu trong trình duyệt, khóa mã hóa bằng mật khẩu két.
 
 ## Tài liệu
 

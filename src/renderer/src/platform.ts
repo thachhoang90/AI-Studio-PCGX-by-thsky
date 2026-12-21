@@ -4,12 +4,22 @@ import { APP_NAME, type AppInfo } from '../../shared/appInfo'
 // Một giao diện chạy ở hai nơi: trong app Windows (có window.api từ preload)
 // và trên trình duyệt (không có window.api). Mọi chỗ khác nhau giữa hai bản đi qua file này.
 
+/** Đang chạy trong app Windows (Electron). */
 export function isDesktop(): boolean {
+  return typeof window !== 'undefined' && window.api !== undefined && window.api.web === undefined
+}
+
+/** Có bộ lệnh gọi API, Thư viện, dự án code: app Windows, hoặc bản web đã dựng sẵn trong trình duyệt. */
+export function hasApi(): boolean {
   return typeof window !== 'undefined' && window.api !== undefined
 }
 
+export function isWeb(): boolean {
+  return typeof window !== 'undefined' && window.api?.web !== undefined
+}
+
 export async function getAppInfo(): Promise<AppInfo> {
-  if (window.api) {
+  if (isDesktop() && window.api) {
     const info = await window.api.getInfo()
     if (info) return info
   }

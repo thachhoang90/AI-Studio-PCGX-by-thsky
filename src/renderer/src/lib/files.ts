@@ -1,4 +1,5 @@
 import type { SaveFileKind } from '../../../preload/api'
+import { isDesktop } from '../platform'
 
 const MIME: Record<SaveFileKind, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -15,7 +16,7 @@ export function safeFileName(name: string): string {
 /** Lưu file: app Windows hỏi nơi lưu; bản web tải về thư mục Downloads. */
 export async function saveFile(name: string, kind: SaveFileKind, bytes: Uint8Array): Promise<{ ok: boolean; message: string }> {
   const base = safeFileName(name)
-  if (window.api) {
+  if (isDesktop() && window.api) {
     const r = await window.api.files.saveAs(base, kind, bytes)
     if (r.ok) return { ok: true, message: `Đã lưu ${r.path}` }
     return { ok: false, message: r.canceled ? '' : (r.error ?? 'Chưa lưu được file.') }

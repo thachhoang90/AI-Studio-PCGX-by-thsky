@@ -256,6 +256,7 @@ Bảng gộp:
 - Mục tiêu: bản web theo cách A ở mục 5, đưa lên mạng; sửa lỗi và chỉnh theo góp ý của anh sau 4 giai đoạn trước; hướng dẫn sử dụng trong app.
 - Anh thấy: mở link web trên máy khác và trên điện thoại, dùng được các tab (chế độ Đăng nhập mở trang chat ở thẻ mới).
 - Cách thử: làm một việc trọn vẹn trên bản web: viết kịch bản, chuẩn hoá prompt, tạo ảnh, tải về.
+- Trạng thái: xong mã, bản cài v1.0.0; bản web lên GitHub Pages sau khi anh bật Pages. Chưa thử với KingOfAPI thật; chưa biết KingOfAPI có cho trình duyệt gọi thẳng không (có địa chỉ chuyển tiếp dự phòng).
 
 ### Để sau, làm khi anh cần
 

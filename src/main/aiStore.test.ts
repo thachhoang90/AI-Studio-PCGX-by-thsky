@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { KINGOFAPI_ID, type StreamEvent } from '../shared/ai'
-import { AiClient, type Fetcher } from './aiClient'
+import { AiClient, type Fetcher } from '../shared/aiClient'
 import { AiStore, type Cipher } from './aiStore'
 
 // Mã hóa giả: đảo chuỗi và thêm tiền tố, đủ để thấy khóa không nằm nguyên văn trong file.

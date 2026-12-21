@@ -1,6 +1,6 @@
 import type { Section } from '../../../../shared/sections'
 import type { WorkspaceId } from '../../../../shared/prompts'
-import { codeApi, isDesktop } from '../../platform'
+import { codeApi, hasApi } from '../../platform'
 import { CodeScreen } from '../code/CodeScreen'
 import { useWorkspace } from '../../store/workspace'
 import { PromptToolScreen } from '../prompt/PromptToolScreen'
@@ -65,9 +65,9 @@ export function WorkspaceScreen({ section, workspace }: { section: Section; work
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          {isDesktop() && workspace === 'kich-ban' ? (
+          {hasApi() && workspace === 'kich-ban' ? (
             <ScriptApiScreen />
-          ) : isDesktop() && workspace === 'tao-anh' ? (
+          ) : hasApi() && workspace === 'tao-anh' ? (
             <PromptToolScreen />
           ) : workspace === 'code' && codeApi() ? (
             <CodeScreen />

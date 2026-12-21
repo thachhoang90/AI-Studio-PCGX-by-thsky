@@ -19,7 +19,7 @@ import {
   type StreamEvent,
   type TestResult
 } from '../shared/ai'
-import type { AiClient } from './aiClient'
+import type { AiClient } from '../shared/aiClient'
 import type { AiStore } from './aiStore'
 import { services } from './services'
 

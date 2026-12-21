@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { LIBRARY_KINDS, filterItems, type LibraryItem } from '../../../../shared/library'
 import { scriptToDocx } from '../../lib/docx'
 import { saveFile } from '../../lib/files'
-import { copyText, isDesktop } from '../../platform'
+import { copyText, hasApi, isDesktop } from '../../platform'
 import { useLibrary } from '../../store/library'
 import { CodeProjectsView } from './CodeProjectsView'
 import { CostView } from './CostView'
@@ -79,12 +79,18 @@ function Detail({ item, onClose }: { item: LibraryItem; onClose: () => void }): 
             <button type="button" className={btn} onClick={() => void api.library.saveImageAs(item.id).then((r) => setMsg(r.ok ? 'Đã lưu ảnh.' : ''))}>
               Lưu về máy
             </button>
-            <button type="button" className={btn} onClick={() => void api.library.copyImage(item.id).then((ok) => setMsg(ok ? 'Đã chép ảnh.' : 'Chưa chép được.'))}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void api.library.copyImage(item.id).then((ok) => setMsg(ok ? 'Đã chép ảnh.' : 'Chưa chép được.'))}
+            >
               Chép ảnh
             </button>
-            <button type="button" className={btn} onClick={() => void api.library.reveal(item.id)}>
-              Mở thư mục
-            </button>
+            {isDesktop() ? (
+              <button type="button" className={btn} onClick={() => void api.library.reveal(item.id)}>
+                Mở thư mục
+              </button>
+            ) : null}
             <button type="button" className={btn} onClick={() => void copyText(item.text).then(() => setMsg('Đã chép prompt.'))}>
               Chép prompt
             </button>
@@ -287,7 +293,7 @@ export function LibraryScreen(): React.JSX.Element {
     void refresh()
   }, [refresh])
 
-  if (!isDesktop()) {
+  if (!hasApi()) {
     return (
       <section className="p-6">
         <h1 className="text-[17px] font-bold">Thư viện</h1>

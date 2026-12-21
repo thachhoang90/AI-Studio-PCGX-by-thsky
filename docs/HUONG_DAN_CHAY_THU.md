@@ -39,7 +39,15 @@ npm run dev
 npm run dev:web
 ```
 
-PowerShell in ra một địa chỉ dạng http://localhost:5173. Mở địa chỉ đó bằng Chrome hoặc Edge. Bản web đưa lên mạng làm ở giai đoạn 5.
+PowerShell in ra một địa chỉ dạng http://localhost:5173. Mở địa chỉ đó bằng Chrome hoặc Edge.
+
+## Bản web trên mạng (GitHub Pages)
+
+Bật một lần: trên trang kho GitHub, vào Settings, Pages, mục Build and deployment, ô Source chọn GitHub Actions. Sau đó vào Actions, chọn "Dua ban web len GitHub Pages", bấm Run workflow (hoặc chờ lần đẩy mã kế tiếp). Chạy xong, bản web ở địa chỉ:
+
+https://thachhoang90.github.io/AI-Studio-PCGX-by-thsky/
+
+Kho công khai nên ai cũng mở được trang, nhưng khóa và dữ liệu của anh chỉ nằm trong trình duyệt của anh, khóa mã hóa bằng mật khẩu két. Chỉ nhập khóa trên máy và trình duyệt của anh.
 
 ## Các lệnh khác
 
@@ -103,4 +111,19 @@ Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu �
 6. Bấm Tải .zip, mở file zip, mở index.html bằng trình duyệt. Bấm Mở thư mục để thấy file trên máy.
 7. Đổi model ở ô Model (ví dụ gpt-6.1-sol), làm lại cùng việc trong một dự án mới để so sánh.
 8. Tắt app, mở lại: dự án, trò chuyện và file vẫn còn. Thư viện, thẻ Dự án code có dự án vừa làm.
+
+## Bài thử giai đoạn 5
+
+Bản web:
+
+1. Mở bản web bằng Chrome hoặc Edge. Vào Cài đặt khóa API, đặt mật khẩu két (ít nhất 8 ký tự), nhập khóa KingOfAPI, bấm Lưu và thử.
+2. Nếu Thử kết nối báo trình duyệt không gửi được (CORS): làm theo mục Hướng dẫn, phần Bản web, để dựng địa chỉ chuyển tiếp từ file docs/cloudflare-worker.js, dán vào ô Địa chỉ chuyển tiếp ở cuối trang Cài đặt, thử lại. Khóa Google (Gemini) gọi thẳng được.
+3. Tải lại trang: đầu trang hiện dòng Khóa API đang khóa. Bấm Mở két, nhập mật khẩu.
+4. Làm một việc trọn vẹn: viết kịch bản rồi Xuất .docx; chuẩn hoá prompt; tạo 2 ảnh rồi Lưu về máy; Trợ lý code làm một trang nhỏ rồi Tải .zip.
+5. Mở bản web trên điện thoại: các tab dùng được, chế độ Đăng nhập mở trang chat ở thẻ mới.
+
+App Windows 1.0.0:
+
+1. Cài bản mới đè lên bản cũ; khóa, Thư viện, dự án code vẫn còn.
+2. Mở mục Hướng dẫn (Ctrl+7), đọc qua; bấm Ctrl+1 đến Ctrl+7 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
 

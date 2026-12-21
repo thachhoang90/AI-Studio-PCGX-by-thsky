@@ -21,8 +21,22 @@ export type StreamStart = { ok: true; model: string; conn: string } | { ok: fals
 export type SaveFileKind = 'docx' | 'md' | 'txt' | 'zip'
 export type SaveFileResult = { ok: true; path: string } | { ok: false; canceled?: boolean; error?: string }
 
-/** Cầu nối từ giao diện sang tiến trình chính của Electron. Bản web không có. */
+export type VaultState = 'none' | 'locked' | 'open'
+
+/** Chỉ bản web có: két khóa có mật khẩu và địa chỉ chuyển tiếp. */
+export interface WebExtras {
+  vaultState: () => Promise<VaultState>
+  createVault: (passphrase: string) => Promise<AiAck>
+  unlock: (passphrase: string) => Promise<AiAck>
+  lock: () => void
+  resetVault: () => Promise<void>
+  getCorsProxy: () => string
+  setCorsProxy: (url: string) => AiAck
+}
+
+/** Cầu nối từ giao diện sang tiến trình chính của Electron. Bản web dựng cùng bộ lệnh này ngay trong trình duyệt (có thêm web). */
 export interface AppApi {
+  web?: WebExtras
   getInfo: () => Promise<AppInfo>
   chat: {
     setLayout: (rects: PaneRect[]) => void
@@ -79,7 +93,7 @@ export interface AppApi {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>
   }
-  /** Ctrl+1..6 bấm khi con trỏ đang ở trong khung chat. */
+  /** Ctrl+1..7 bấm khi con trỏ đang ở trong khung chat. */
   onShortcut: (listener: (key: string) => void) => () => void
 }
 

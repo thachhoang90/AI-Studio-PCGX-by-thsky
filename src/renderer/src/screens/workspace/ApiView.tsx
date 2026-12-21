@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AI_TASKS, type AiTask, type AskResult } from '../../../../shared/ai'
 import type { WorkspaceId } from '../../../../shared/prompts'
-import { copyText, isDesktop } from '../../platform'
+import { copyText, hasApi } from '../../platform'
 import { useAi } from '../../store/ai'
 import { useUi } from '../../store/ui'
 
@@ -27,7 +27,7 @@ export function ApiView({ workspace }: { workspace: WorkspaceId }): React.JSX.El
     void refresh()
   }, [refresh])
 
-  if (!isDesktop()) {
+  if (!hasApi()) {
     return (
       <section className="flex-1 rounded-xl border border-line bg-surface p-6">
         <p className="text-[13px] leading-relaxed text-ink">

@@ -227,9 +227,9 @@ export class ChatViews {
 
     if (!isMain) return
 
-    // Ctrl+1..6 vẫn chuyển mục khi con trỏ đang ở trong khung chat.
+    // Ctrl+1..7 vẫn chuyển mục khi con trỏ đang ở trong khung chat.
     wc.on('before-input-event', (event, input) => {
-      if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && /^[1-6]$/.test(input.key)) {
+      if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && /^[1-7]$/.test(input.key)) {
         event.preventDefault()
         this.onShortcut(input.key)
       }

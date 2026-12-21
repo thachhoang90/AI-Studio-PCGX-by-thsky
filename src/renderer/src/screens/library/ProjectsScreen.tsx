@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LIBRARY_KINDS } from '../../../../shared/library'
-import { isDesktop } from '../../platform'
+import { hasApi } from '../../platform'
 import { useLibrary } from '../../store/library'
 import { useUi } from '../../store/ui'
 
@@ -18,7 +18,7 @@ export function ProjectsScreen(): React.JSX.Element {
     void refresh()
   }, [refresh])
 
-  if (!isDesktop()) {
+  if (!hasApi()) {
     return (
       <section className="p-6">
         <h1 className="text-[17px] font-bold">Dự án</h1>

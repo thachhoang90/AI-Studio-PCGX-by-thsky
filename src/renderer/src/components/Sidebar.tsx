@@ -55,7 +55,7 @@ export function Sidebar({ info }: { info: AppInfo | null }): React.JSX.Element {
         {project ? <div className="mb-1 truncate">Dự án đang làm: {project.name}</div> : null}
         <div>
           Chi phí tháng này:{' '}
-          {!info || info.platform === 'web' ? 'chưa có' : !month ? '$0' : month.cost === 0 && month.missingPrice ? 'chưa có giá' : formatUsd(month.cost)}
+          {!info || !cost ? 'chưa có' : !month ? '$0' : month.cost === 0 && month.missingPrice ? 'chưa có giá' : formatUsd(month.cost)}
         </div>
         <div className="mt-1">
           {info ? `${info.platform === 'windows' ? 'Bản Windows' : 'Bản web'} ${info.version}` : 'Đang tải...'}

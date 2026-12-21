@@ -1,0 +1,64 @@
+name: Dua ban web len GitHub Pages
+
+# Dựng bản web (npm run build:web, thư mục dist-web) và đưa lên GitHub Pages của kho.
+# Cần bật một lần: Settings, Pages, mục Build and deployment, Source chọn GitHub Actions.
+# Chưa bật thì lần chạy chỉ báo nhắc và dừng, không báo lỗi.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ban-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - name: Kiem tra Pages da bat chua
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null | grep -q workflow; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages chưa bật với nguồn GitHub Actions. Vào Settings, Pages, Source chọn GitHub Actions rồi chạy lại."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.pages.outputs.enabled == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.pages.outputs.enabled == 'true'
+        with:
+          node-version: lts/*
+          cache: npm
+      - if: steps.pages.outputs.enabled == 'true'
+        run: npm ci
+      - if: steps.pages.outputs.enabled == 'true'
+        run: npm run build:web
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

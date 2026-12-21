@@ -1,6 +1,6 @@
 import { app, net, safeStorage } from 'electron'
 import { join } from 'node:path'
-import { AiClient, type Fetcher } from './aiClient'
+import { AiClient, type Fetcher } from '../shared/aiClient'
 import { AiStore, type Cipher } from './aiStore'
 import { Ledger } from './ledger'
 import { LibraryStore } from './library'

@@ -17,17 +17,34 @@ import {
   type HttpRequest,
   type StreamEvent,
   type TestResult
-} from '../shared/ai'
-import { estimateTokens, parseModelPrice, parseUsage, type LedgerEntry } from '../shared/cost'
+} from './ai'
+import { estimateTokens, parseModelPrice, parseUsage, type LedgerEntry } from './cost'
 import {
   IMAGE_COUNT_MAX,
   buildGeminiImageRequest,
   isAspectRejection,
   parseGeminiImage,
   type ImageAspect
-} from '../shared/imageGen'
-import type { AskImage } from '../shared/ai'
-import type { AiStore } from './aiStore'
+} from './imageGen'
+import type { AiSettings, AskImage } from './ai'
+
+/** Nơi giữ khóa và thiết lập: app Windows dùng file mã hóa bằng Windows, bản web dùng kho có mật khẩu. */
+export interface KeySource {
+  connection: (id: string) => Connection | null
+  getKey: (id: string) => string | null
+  getSettings: () => AiSettings
+  update: (change: (s: AiSettings) => void) => Promise<void>
+  /** Bản web: khóa đang bị khóa bằng mật khẩu thì trả lời nhắc mở khóa. */
+  lockedMessage?: () => string | null
+}
+
+/** Đổi base64 thành byte, chạy được cả trong Node và trình duyệt. */
+export function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
+}
 
 export interface ClientHooks {
   /** Ghi sổ chi phí sau mỗi lần gọi API. */
@@ -44,8 +61,8 @@ function requestChars(req: AskRequest): number {
   return (req.system?.length ?? 0) + messagesOf(req).reduce((n, m) => n + m.text.length + (m.images?.length ?? 0) * 3000, 0)
 }
 
-// Gửi yêu cầu tới API bằng khóa đã lưu. Hàm gửi HTTP được truyền vào, để bài thử dùng hàm giả,
-// còn app dùng net.fetch của Electron (đi theo cài đặt proxy của Windows).
+// Gửi yêu cầu tới API bằng khóa đã lưu. Hàm gửi HTTP được truyền vào: bài thử dùng hàm giả,
+// app Windows dùng net.fetch của Electron (đi theo cài đặt proxy của Windows), bản web dùng fetch của trình duyệt.
 
 export interface FetchResponse {
   status: number
@@ -83,7 +100,7 @@ function parseJson(raw: string): unknown {
 
 export class AiClient {
   constructor(
-    private readonly store: AiStore,
+    private readonly store: KeySource,
     private readonly fetcher: Fetcher,
     private readonly now: () => number = Date.now,
     private readonly hooks: ClientHooks = {}
@@ -130,7 +147,7 @@ export class AiClient {
     const conn = this.store.connection(connId)
     if (!conn) return { ok: false, error: 'Không có kết nối này.' }
     const key = this.store.getKey(connId)
-    if (!key) return { ok: false, error: `Chưa có khóa ${conn.name}.` }
+    if (!key) return { ok: false, error: this.store.lockedMessage?.() ?? `Chưa có khóa ${conn.name}.` }
     const sent = await this.send(conn, buildListModels(conn, key), TIMEOUT_LIST_MS)
     if (!sent.ok) return sent
     const models = parseModels(conn, sent.data)
@@ -161,7 +178,7 @@ export class AiClient {
     const conn = this.store.connection(choice.conn)
     if (!conn) return 'Không có kết nối này.'
     const key = this.store.getKey(choice.conn)
-    if (!key) return `Chưa có khóa ${conn.name}. Vào Cài đặt khóa API để nhập.`
+    if (!key) return this.store.lockedMessage?.() ?? `Chưa có khóa ${conn.name}. Vào Cài đặt khóa API để nhập.`
     if (!isModelName(choice.model)) return 'Tên model không hợp lệ.'
     return { conn, key, model: choice.model }
   }
@@ -301,7 +318,7 @@ export class AiClient {
   async generateImages(model: string, prompt: string, aspect: ImageAspect, count: number, refs: readonly AskImage[]): Promise<GeneratedImage[]> {
     const conn = this.store.connection('google')
     const key = this.store.getKey('google')
-    if (!conn || !key) return [{ ok: false, error: 'Tạo ảnh cần khóa Google (Gemini) chính thức. Vào Cài đặt khóa API để nhập.' }]
+    if (!conn || !key) return [{ ok: false, error: this.store.lockedMessage?.() ?? 'Tạo ảnh cần khóa Google (Gemini) chính thức. Vào Cài đặt khóa API để nhập.' }]
     const n = Math.max(1, Math.min(IMAGE_COUNT_MAX, Math.round(count)))
     const one = async (): Promise<GeneratedImage> => {
       let sent = await this.send(conn, buildGeminiImageRequest(conn.baseUrl, key, model, prompt, aspect, refs), TIMEOUT_IMAGE_MS)
@@ -313,7 +330,7 @@ export class AiClient {
       const u = parseUsage('gemini', sent.data)
       this.record(conn.id, model, 'tao_anh', u, { prompt: prompt + ' '.repeat(refs.length * 3000) }, 0, parsed.ok ? 1 : 0)
       if (!parsed.ok) return parsed
-      return { ok: true, bytes: new Uint8Array(Buffer.from(parsed.b64, 'base64')), mediaType: parsed.mediaType, note: parsed.note }
+      return { ok: true, bytes: base64ToBytes(parsed.b64), mediaType: parsed.mediaType, note: parsed.note }
     }
     return Promise.all(Array.from({ length: n }, one))
   }
