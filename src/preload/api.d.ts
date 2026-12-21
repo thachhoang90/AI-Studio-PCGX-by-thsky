@@ -2,6 +2,19 @@ import type { AppInfo } from '../shared/appInfo'
 import type { ChatCommand, ChatViewState, PaneRect, VendorId } from '../shared/chat'
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
 
+import type { LedgerEntry, ModelPrice, PriceTable } from '../shared/cost'
+import type { LibraryItem, LibraryState, Project, TextItemInput } from '../shared/library'
+import type { AskImage } from '../shared/ai'
+
+export type Ack = { ok: true } | { ok: false; error: string }
+export type GenerateResult = { ok: true; items: LibraryItem[]; errors: string[] } | { ok: false; error: string }
+export interface GenerateInput {
+  model: string
+  prompt: string
+  aspect: string
+  count: number
+  refs: AskImage[]
+}
 export type StreamStart = { ok: true; model: string; conn: string } | { ok: false; error: string }
 export type SaveFileKind = 'docx' | 'md' | 'txt'
 export type SaveFileResult = { ok: true; path: string } | { ok: false; canceled?: boolean; error?: string }
@@ -32,6 +45,32 @@ export interface AppApi {
     streamStart: (id: string, target: StreamTarget, request: AskRequest) => Promise<StreamStart>
     streamStop: (id: string) => Promise<boolean>
     onStream: (listener: (event: StreamEvent) => void) => () => void
+  }
+  library: {
+    state: () => Promise<LibraryState | null>
+    upsertText: (input: TextItemInput) => Promise<{ ok: true; item: LibraryItem } | { ok: false; error: string }>
+    remove: (ids: string[]) => Promise<Ack>
+    setProject: (ids: string[], project: string) => Promise<Ack>
+    rename: (id: string, title: string) => Promise<Ack>
+    thumb: (id: string) => Promise<string | null>
+    image: (id: string) => Promise<string | null>
+    saveImageAs: (id: string) => Promise<Ack>
+    copyImage: (id: string) => Promise<boolean>
+    reveal: (id: string) => Promise<boolean>
+  }
+  projects: {
+    create: (name: string) => Promise<{ ok: true; project: Project } | { ok: false; error: string }>
+    rename: (id: string, name: string) => Promise<Ack>
+    remove: (id: string) => Promise<Ack>
+    setActive: (id: string) => Promise<Ack>
+  }
+  images: {
+    generate: (input: GenerateInput) => Promise<GenerateResult>
+  }
+  cost: {
+    data: () => Promise<{ entries: LedgerEntry[]; prices: PriceTable } | null>
+    setPrice: (conn: string, model: string, price: Omit<ModelPrice, 'source'> | null) => Promise<Ack>
+    clear: () => Promise<Ack>
   }
   files: {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */

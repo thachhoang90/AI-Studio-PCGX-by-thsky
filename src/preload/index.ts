@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AppApi, SaveFileKind, SaveFileResult, StreamStart } from './api'
+import type { Ack, AppApi, GenerateInput, GenerateResult, SaveFileKind, SaveFileResult, StreamStart } from './api'
+import type { TextItemInput } from '../shared/library'
 import type { AppInfo } from '../shared/appInfo'
 import type { ChatCommand, ChatViewState, PaneRect, VendorId } from '../shared/chat'
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
@@ -38,6 +39,32 @@ const api: AppApi = {
       ipcRenderer.invoke('ai:streamStart', id, target, request) as Promise<StreamStart>,
     streamStop: (id: string) => ipcRenderer.invoke('ai:streamStop', id) as Promise<boolean>,
     onStream: (listener) => listen<StreamEvent>('ai:stream', listener)
+  },
+  library: {
+    state: () => ipcRenderer.invoke('library:state'),
+    upsertText: (input: TextItemInput) => ipcRenderer.invoke('library:upsertText', input),
+    remove: (ids: string[]) => ipcRenderer.invoke('library:remove', ids) as Promise<Ack>,
+    setProject: (ids: string[], project: string) => ipcRenderer.invoke('library:setProject', ids, project) as Promise<Ack>,
+    rename: (id: string, title: string) => ipcRenderer.invoke('library:rename', id, title) as Promise<Ack>,
+    thumb: (id: string) => ipcRenderer.invoke('library:thumb', id) as Promise<string | null>,
+    image: (id: string) => ipcRenderer.invoke('library:image', id) as Promise<string | null>,
+    saveImageAs: (id: string) => ipcRenderer.invoke('library:saveImageAs', id) as Promise<Ack>,
+    copyImage: (id: string) => ipcRenderer.invoke('library:copyImage', id) as Promise<boolean>,
+    reveal: (id: string) => ipcRenderer.invoke('library:reveal', id) as Promise<boolean>
+  },
+  projects: {
+    create: (name: string) => ipcRenderer.invoke('project:create', name),
+    rename: (id: string, name: string) => ipcRenderer.invoke('project:rename', id, name) as Promise<Ack>,
+    remove: (id: string) => ipcRenderer.invoke('project:remove', id) as Promise<Ack>,
+    setActive: (id: string) => ipcRenderer.invoke('project:setActive', id) as Promise<Ack>
+  },
+  images: {
+    generate: (input: GenerateInput) => ipcRenderer.invoke('image:generate', input) as Promise<GenerateResult>
+  },
+  cost: {
+    data: () => ipcRenderer.invoke('cost:data'),
+    setPrice: (conn, model, price) => ipcRenderer.invoke('cost:setPrice', conn, model, price) as Promise<Ack>,
+    clear: () => ipcRenderer.invoke('cost:clear') as Promise<Ack>
   },
   files: {
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) =>

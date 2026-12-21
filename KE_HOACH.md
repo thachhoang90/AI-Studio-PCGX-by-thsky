@@ -232,13 +232,14 @@ Bảng gộp:
 ### Giai đoạn 2. Viết bằng API
 
 - Mục tiêu: tab Viết kịch bản chế độ API (chữ hiện dần, mẫu kịch bản, sửa qua trò chuyện, xuất .docx); công cụ chuẩn hoá prompt trong tab Tạo ảnh (mô tả ngắn ra prompt có cấu trúc, sửa từng ô, bản tiếng Anh kèm bản dịch, ảnh ra prompt).
-- Trạng thái: xong mã, bản cài v0.2.0; chờ anh thử với khóa KingOfAPI thật.
+- Trạng thái: xong, bản cài v0.2.0.
 - Anh thấy: viết xong một kịch bản thật bằng claude-sonnet-5-5 qua KingOfAPI; gõ một câu tiếng Việt, bấm Chuẩn hoá, ra prompt chi tiết.
 - Cách thử: sửa một cảnh qua trò chuyện, xuất .docx; chép prompt sang Gemini so với prompt anh tự viết.
 
 ### Giai đoạn 3. Tạo ảnh và Thư viện
 
 - Mục tiêu: tạo ảnh bằng API Gemini (lưới kết quả, tải về, biến thể, ảnh tham chiếu); Thư viện lưu tự động kịch bản, ảnh và nội dung Hộp nhận; gom theo dự án; bảng chi phí theo ngày và tháng.
+- Trạng thái: xong mã, bản cài v0.3.0; chờ anh thử với khóa Google thật.
 - Anh thấy: bấm Tạo ảnh ra 4 ảnh; mọi thứ đã làm nằm trong Thư viện, lọc được.
 - Cách thử: tạo một bộ thumbnail thật; tạo một dự án, gom kịch bản và ảnh vào; đóng mở lại app xem dữ liệu còn đủ.
 - Mốc: đủ chuỗi việc chính của app: viết kịch bản, chuẩn hoá prompt, tạo ảnh, lưu trữ.

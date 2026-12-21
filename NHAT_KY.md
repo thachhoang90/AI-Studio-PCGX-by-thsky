@@ -54,6 +54,19 @@ Bài thử: xem mục Bài thử giai đoạn 1 trong docs/HUONG_DAN_CHAY_THU.md
 
 Bài thử: xem mục Bài thử giai đoạn 2 trong docs/HUONG_DAN_CHAY_THU.md.
 
+## 21/12/2026, giai đoạn 3: tạo ảnh và Thư viện
+
+Đã làm:
+
+- Tạo ảnh bằng Gemini (cần khóa Google chính thức; KingOfAPI không có model ảnh) ở tab Tạo ảnh, chế độ API, mục Tạo ảnh. Chọn model ảnh, 1 đến 4 ảnh, khổ 16:9, 9:16, 1:1, 4:5, tối đa 3 ảnh tham chiếu (kéo thả, Ctrl+V, chọn file). Nút Tạo ảnh từ prompt này đưa prompt vừa chuẩn hoá sang.
+- Mỗi ảnh: Lưu về máy, Chép ảnh, Biến thể (dùng chính ảnh đó làm tham chiếu), Mở thư mục, xem lớn. Model không nhận ô khổ ảnh thì app tự gửi lại không kèm ô đó.
+- Thư viện tự lưu kịch bản (bản đang chọn), prompt đã chuẩn hoá, ảnh đã tạo và nội dung Hộp nhận. Lọc theo loại, dự án, tìm chữ không cần gõ dấu; xem chi tiết, đổi tên, chép, xuất .docx, .md, .txt, xóa, chọn nhiều mục để chuyển dự án hay xóa. Ảnh nằm trong thư mục dữ liệu của app trên máy.
+- Dự án: tạo, đổi tên, xóa (mục bên trong vẫn giữ), đặt một dự án là đang làm để mọi thứ làm sau đó tự gom vào. Thanh bên trái ghi dự án đang làm.
+- Sổ chi phí: mỗi lần gọi API ghi số token vào, ra và số ảnh. Thư viện, mục Chi phí có thẻ tổng tháng này, bảng theo model kèm ô nhập giá, theo ngày, theo tháng và 20 lượt gần nhất. Giá KingOfAPI tự đọc từ danh sách model nếu có (ghi "tự đọc, anh kiểm lại"); giá Gemini anh tự nhập. Thanh bên trái hiện chi phí tháng này.
+- `npm run check` đạt: 64 bài thử tự động. Đã chạy app thật với máy chủ giả cho cả KingOfAPI và Gemini: viết kịch bản, chuẩn hoá prompt, tạo 2 ảnh, Thư viện, Dự án, Chi phí đều chạy đúng. Chưa thử với khóa Google thật.
+
+Bài thử: xem mục Bài thử giai đoạn 3 trong docs/HUONG_DAN_CHAY_THU.md.
+
 ## Để sau
 
 - Chọn nơi đưa bản web lên mạng (giai đoạn 5).

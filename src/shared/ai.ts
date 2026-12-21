@@ -295,7 +295,14 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
         url: `${conn.baseUrl}/chat/completions`,
         method: 'POST',
         headers: { ...json, Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, messages: out, ...limit, ...(stream ? { stream: true } : {}) })
+        body: JSON.stringify({
+          model,
+          messages: out,
+          ...limit,
+          ...(stream ? { stream: true } : {}),
+          // Xin số token ở mẩu cuối để ghi sổ chi phí; chỉ gửi cho OpenAI chính thức vì bên trung gian có thể không nhận ô này.
+          ...(stream && conn.kind === 'official' ? { stream_options: { include_usage: true } } : {})
+        })
       }
     }
     case 'anthropic':

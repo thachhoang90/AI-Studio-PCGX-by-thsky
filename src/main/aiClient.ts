@@ -18,7 +18,31 @@ import {
   type StreamEvent,
   type TestResult
 } from '../shared/ai'
+import { estimateTokens, parseModelPrice, parseUsage, type LedgerEntry } from '../shared/cost'
+import {
+  IMAGE_COUNT_MAX,
+  buildGeminiImageRequest,
+  isAspectRejection,
+  parseGeminiImage,
+  type ImageAspect
+} from '../shared/imageGen'
+import type { AskImage } from '../shared/ai'
 import type { AiStore } from './aiStore'
+
+export interface ClientHooks {
+  /** Ghi sổ chi phí sau mỗi lần gọi API. */
+  onUsage?: (e: Omit<LedgerEntry, 'at'>) => void
+  /** Giá đọc được trong danh sách model của bên cung cấp. */
+  onPrices?: (conn: string, prices: { model: string; input: number; output: number }[]) => void
+}
+
+export type GeneratedImage = { ok: true; bytes: Uint8Array; mediaType: string; note: string } | { ok: false; error: string }
+
+const TIMEOUT_IMAGE_MS = 240_000
+
+function requestChars(req: AskRequest): number {
+  return (req.system?.length ?? 0) + messagesOf(req).reduce((n, m) => n + m.text.length + (m.images?.length ?? 0) * 3000, 0)
+}
 
 // Gửi yêu cầu tới API bằng khóa đã lưu. Hàm gửi HTTP được truyền vào, để bài thử dùng hàm giả,
 // còn app dùng net.fetch của Electron (đi theo cài đặt proxy của Windows).
@@ -61,8 +85,22 @@ export class AiClient {
   constructor(
     private readonly store: AiStore,
     private readonly fetcher: Fetcher,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    private readonly hooks: ClientHooks = {}
   ) {}
+
+  private record(conn: string, model: string, task: string, usage: { input?: number; output?: number }, req: AskRequest | null, outChars: number, images = 0): void {
+    const estimated = usage.input === undefined || usage.output === undefined
+    this.hooks.onUsage?.({
+      conn,
+      model,
+      task,
+      input: usage.input ?? (req ? estimateTokens(requestChars(req)) : 0),
+      output: usage.output ?? estimateTokens(outChars),
+      images,
+      estimated
+    })
+  }
 
   private async send(conn: Connection, req: HttpRequest, timeoutMs: number): Promise<Sent> {
     const controller = new AbortController()
@@ -97,6 +135,14 @@ export class AiClient {
     if (!sent.ok) return sent
     const models = parseModels(conn, sent.data)
     if (models.length === 0) return { ok: false, error: `Khóa dùng được nhưng ${conn.name} không trả về model nào.` }
+    const raw = (sent.data as { data?: unknown }).data
+    if (Array.isArray(raw)) {
+      const prices = raw
+        .map((m) => ({ id: (m as { id?: unknown })?.id, price: parseModelPrice(m) }))
+        .filter((x): x is { id: string; price: { input: number; output: number } } => typeof x.id === 'string' && x.price !== null)
+        .map((x) => ({ model: x.id, ...x.price }))
+      if (prices.length) this.hooks.onPrices?.(connId, prices)
+    }
     await this.store.update((s) => {
       s.models[connId] = models
       for (const t of AI_TASKS) {
@@ -123,23 +169,24 @@ export class AiClient {
   async ask(connId: string, model: string, req: AskRequest): Promise<AskResult> {
     const t = this.resolve('kich_ban', connId, model)
     if (typeof t === 'string') return { ok: false, error: t }
-    return this.askTarget(t, req)
+    return this.askTarget(t, req, 'thu_nhanh')
   }
 
   /** Hỏi theo việc, dùng kết nối và model đã chọn cho việc đó trong Cài đặt. */
   async askForTask(task: AiTask, req: AskRequest): Promise<AskResult> {
     const t = this.resolve(task)
     if (typeof t === 'string') return { ok: false, error: t }
-    return this.askTarget(t, req)
+    return this.askTarget(t, req, task)
   }
 
-  private async askTarget({ conn, key, model }: Target, req: AskRequest): Promise<AskResult> {
+  private async askTarget({ conn, key, model }: Target, req: AskRequest, task: string): Promise<AskResult> {
     if (!messagesOf(req).some((m) => m.text.trim())) return { ok: false, error: 'Câu hỏi đang trống.' }
     const started = this.now()
     const sent = await this.send(conn, buildAsk(conn, key, model, req), TIMEOUT_ASK_MS)
     if (!sent.ok) return sent
     const parsed = parseAnswer(conn, sent.data)
     if (!parsed.ok) return parsed
+    this.record(conn.id, model, task, parseUsage(conn.compat, sent.data), req, parsed.text.length)
     return { ok: true, text: parsed.text, truncated: parsed.truncated, ms: this.now() - started, model, conn: conn.id }
   }
 
@@ -147,7 +194,7 @@ export class AiClient {
    * Hỏi và nhận câu trả lời hiện dần. emit nhận từng mẩu chữ, rồi một tin done hoặc error.
    * Bên kia không gửi hiện dần (trả JSON một lần) thì đọc cả câu trả lời và gửi một mẩu.
    */
-  async stream(id: string, target: Target, req: AskRequest, signal: AbortSignal, emit: (e: StreamEvent) => void): Promise<void> {
+  async stream(id: string, target: Target, req: AskRequest, signal: AbortSignal, emit: (e: StreamEvent) => void, task = 'kich_ban'): Promise<void> {
     const { conn, key, model } = target
     const started = this.now()
     const controller = new AbortController()
@@ -164,8 +211,11 @@ export class AiClient {
     }
     let text = ''
     let truncated = false
-    const done = (stopped: boolean): void =>
+    const usage: { input?: number; output?: number } = {}
+    const done = (stopped: boolean): void => {
+      this.record(conn.id, model, task, usage, req, text.length)
       emit({ id, type: 'done', text, truncated, ms: this.now() - started, model, conn: conn.id, stopped })
+    }
     try {
       kick()
       const http = buildAsk(conn, key, model, req, true)
@@ -176,6 +226,7 @@ export class AiClient {
       }
       if (!res.chunks || !/event-stream/i.test(res.contentType ?? '')) {
         const raw = await res.text()
+        Object.assign(usage, parseUsage(conn.compat, parseJson(raw)))
         const parsed = parseAnswer(conn, parseJson(raw))
         if (!parsed.ok) {
           emit({ id, type: 'error', error: parsed.error })
@@ -191,6 +242,11 @@ export class AiClient {
       const decoder = new TextDecoder()
       const handle = (datas: string[]): string | null => {
         for (const d of datas) {
+          if (d.includes('sage')) {
+            const u = parseUsage(conn.compat, parseJson(d))
+            if (u.input !== undefined) usage.input = Math.max(usage.input ?? 0, u.input)
+            if (u.output !== undefined) usage.output = Math.max(usage.output ?? 0, u.output)
+          }
           const piece = parseStreamData(conn, d)
           if (piece.error) return piece.error
           if (piece.truncated) truncated = true
@@ -236,5 +292,29 @@ export class AiClient {
       clearTimeout(idle)
       signal.removeEventListener('abort', onAbort)
     }
+  }
+
+  /**
+   * Tạo ảnh bằng Gemini (cần khóa Google chính thức). Mỗi ảnh là một lượt gọi, chạy song song.
+   * Model không nhận ô khổ ảnh thì gửi lại không kèm ô đó.
+   */
+  async generateImages(model: string, prompt: string, aspect: ImageAspect, count: number, refs: readonly AskImage[]): Promise<GeneratedImage[]> {
+    const conn = this.store.connection('google')
+    const key = this.store.getKey('google')
+    if (!conn || !key) return [{ ok: false, error: 'Tạo ảnh cần khóa Google (Gemini) chính thức. Vào Cài đặt khóa API để nhập.' }]
+    const n = Math.max(1, Math.min(IMAGE_COUNT_MAX, Math.round(count)))
+    const one = async (): Promise<GeneratedImage> => {
+      let sent = await this.send(conn, buildGeminiImageRequest(conn.baseUrl, key, model, prompt, aspect, refs), TIMEOUT_IMAGE_MS)
+      if (!sent.ok && isAspectRejection(sent.error)) {
+        sent = await this.send(conn, buildGeminiImageRequest(conn.baseUrl, key, model, prompt, aspect, refs, false), TIMEOUT_IMAGE_MS)
+      }
+      if (!sent.ok) return sent
+      const parsed = parseGeminiImage(sent.data)
+      const u = parseUsage('gemini', sent.data)
+      this.record(conn.id, model, 'tao_anh', u, { prompt: prompt + ' '.repeat(refs.length * 3000) }, 0, parsed.ok ? 1 : 0)
+      if (!parsed.ok) return parsed
+      return { ok: true, bytes: new Uint8Array(Buffer.from(parsed.b64, 'base64')), mediaType: parsed.mediaType, note: parsed.note }
+    }
+    return Promise.all(Array.from({ length: n }, one))
   }
 }

@@ -4,6 +4,9 @@ import { isWorkspaceId } from '../../shared/prompts'
 import type { AppInfo } from '../../shared/appInfo'
 import { Sidebar } from './components/Sidebar'
 import { Placeholder } from './screens/Placeholder'
+import { LibraryScreen } from './screens/library/LibraryScreen'
+import { ProjectsScreen } from './screens/library/ProjectsScreen'
+import { useLibrarySync } from './lib/librarySync'
 import { SettingsScreen } from './screens/settings/SettingsScreen'
 import { WorkspaceScreen } from './screens/workspace/WorkspaceScreen'
 import { getAppInfo } from './platform'
@@ -13,6 +16,7 @@ export default function App(): React.JSX.Element {
   const section = useUi((s) => s.section)
   const setSection = useUi((s) => s.setSection)
   const [info, setInfo] = useState<AppInfo | null>(null)
+  useLibrarySync()
 
   useEffect(() => {
     void getAppInfo().then(setInfo)
@@ -49,6 +53,10 @@ export default function App(): React.JSX.Element {
           <WorkspaceScreen key={workspace} section={current} workspace={workspace} />
         ) : current.id === 'cai-dat' ? (
           <SettingsScreen />
+        ) : current.id === 'thu-vien' ? (
+          <LibraryScreen />
+        ) : current.id === 'du-an' ? (
+          <ProjectsScreen />
         ) : (
           <div className="p-6">
             <Placeholder section={current} />

@@ -16,7 +16,9 @@ import { imageToAsk } from '../../lib/image'
 import { startStream, type StreamHandle } from '../../lib/stream'
 import { copyText } from '../../platform'
 import { useInbox } from '../../store/inbox'
+import { useImageGen } from '../../store/imageGen'
 import { usePromptTool, type PromptResult } from '../../store/promptTool'
+import { ImagePanel } from '../image/ImagePanel'
 
 const label = 'text-[12px] font-semibold text-muted'
 const chip = (on: boolean): string =>
@@ -40,7 +42,7 @@ function CopyButton({ text, children = 'Chép' }: { text: string; children?: Rea
   )
 }
 
-function ResultView({ r, onNote }: { r: PromptResult; onNote: (s: string) => void }): React.JSX.Element {
+function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: string) => void; onMakeImage: (prompt: string) => void }): React.JSX.Element {
   const update = usePromptTool((s) => s.update)
   const aspect = usePromptTool((s) => s.aspect)
   const target = usePromptTool((s) => s.target)
@@ -56,6 +58,9 @@ function ResultView({ r, onNote }: { r: PromptResult; onNote: (s: string) => voi
           <h2 className="text-[13px] font-semibold">Prompt tiếng Anh</h2>
           <span className="text-[11px] text-muted">{r.model}</span>
           <div className="ml-auto flex gap-2">
+            <button type="button" onClick={() => onMakeImage(r.prompt)} className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90">
+              Tạo ảnh từ prompt này
+            </button>
             <CopyButton text={r.prompt} />
             <button
               type="button"
@@ -145,6 +150,8 @@ export function PromptToolScreen(): React.JSX.Element {
   const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [tab, setTab] = useState<'prompt' | 'image'>('prompt')
+  const setImagePrompt = useImageGen((x) => x.setPrompt)
   const fileRef = useRef<HTMLInputElement>(null)
   const busyRef = useRef(busy)
   busyRef.current = busy
@@ -190,6 +197,7 @@ export function PromptToolScreen(): React.JSX.Element {
       return
     }
     s.add({ ...parsed, model: r.model, description: s.description })
+    setTab('prompt')
     setNote(r.truncated ? 'Câu trả lời bị cắt vì quá dài, có thể thiếu phương án khác.' : '')
   }
 
@@ -324,9 +332,26 @@ export function PromptToolScreen(): React.JSX.Element {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <p className="text-[12px] leading-relaxed text-muted">
-          Tạo ảnh bằng Gemini làm ở giai đoạn 3. Hiện anh chép prompt sang trang chat (tắt công tắc Dùng API) hoặc công cụ ảnh khác.
-        </p>
+        <div role="tablist" aria-label="Chuẩn hoá hoặc tạo ảnh" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
+          {(
+            [
+              ['prompt', 'Prompt'],
+              ['image', 'Tạo ảnh']
+            ] as const
+          ).map(([id, text]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        {tab === 'image' ? <ImagePanel /> : <>
         {error ? (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-[13px] text-danger">
             {error}
@@ -338,7 +363,14 @@ export function PromptToolScreen(): React.JSX.Element {
             Đang chuẩn hoá prompt...
           </p>
         ) : active ? (
-          <ResultView r={active} onNote={setNote} />
+          <ResultView
+            r={active}
+            onNote={setNote}
+            onMakeImage={(p) => {
+              setImagePrompt(p)
+              setTab('image')
+            }}
+          />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
             <p className="text-[14px] font-semibold">Gõ một câu mô tả ngắn bằng tiếng Việt rồi bấm Chuẩn hoá</p>
@@ -350,6 +382,7 @@ export function PromptToolScreen(): React.JSX.Element {
         <p role="status" className="min-h-[1.25em] text-[12px] text-muted">
           {note}
         </p>
+        </>}
       </section>
     </div>
   )

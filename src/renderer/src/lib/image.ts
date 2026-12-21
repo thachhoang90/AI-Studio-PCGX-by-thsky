@@ -18,3 +18,13 @@ export async function imageToAsk(file: Blob, maxSide = 1280): Promise<{ image: A
   const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
   return { image: { mediaType: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) }, preview: dataUrl }
 }
+
+/** Đổi ảnh dạng data URL sang Blob (không dùng fetch vì giao diện chặn tải từ nguồn ngoài). */
+export function dataUrlToBlob(url: string): Blob {
+  const comma = url.indexOf(',')
+  const mime = /^data:([^;,]+)/.exec(url)?.[1] ?? 'image/png'
+  const bin = atob(url.slice(comma + 1))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type: mime })
+}

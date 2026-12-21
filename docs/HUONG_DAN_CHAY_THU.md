@@ -76,3 +76,17 @@ Cần khóa KingOfAPI đã lưu và bấm Thử kết nối ở Cài đặt (xem
 7. Vào Tạo ảnh, bật Dùng API. Gõ "cô gái đạp xe qua phố cổ Hà Nội buổi sáng mùa thu", chọn Điện ảnh, bấm Chuẩn hoá: hiện prompt tiếng Anh, bản dịch, 10 ô từng phần và 2 phương án khác.
 8. Sửa một ô (ví dụ Ánh sáng), bấm Ghép lại prompt từ các ô: prompt tiếng Anh đổi theo. Bấm Chép, dán sang Gemini hoặc công cụ ảnh khác để so với prompt anh tự viết.
 9. Kéo một ảnh vào ô Ảnh mẫu, gõ điều muốn đổi, bấm Chuẩn hoá: AI mô tả ảnh thành prompt. Model DeepSeek bản 1017 không đọc được ảnh; nếu báo lỗi, chọn model Claude hoặc GPT.
+
+## Bài thử giai đoạn 3
+
+Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở Cài đặt khóa API, thẻ Google (Gemini), bấm Lưu và thử.
+
+1. Vào Dự án, tạo dự án "Thử giai đoạn 3": dự án hiện nhãn Đang làm, thanh bên trái ghi tên dự án.
+2. Vào Tạo ảnh, bật Dùng API. Chuẩn hoá một mô tả, bấm Tạo ảnh từ prompt này, chọn 2 ảnh, khổ 16:9, bấm Tạo 2 ảnh: sau 10 đến 60 giây hiện 2 ảnh.
+3. Ở một ảnh, bấm Lưu về máy, Chép ảnh (dán thử vào Paint hay Zalo), Mở thư mục. Bấm vào ảnh để xem lớn, Esc để đóng.
+4. Bấm Biến thể ở một ảnh: app tạo ảnh mới giữ nhân vật và phong cách của ảnh đó.
+5. Kéo một ảnh nhân vật của anh vào ô Ảnh tham chiếu, gõ prompt đặt nhân vật vào bối cảnh mới, tạo ảnh.
+6. Vào Thư viện: thấy ảnh, kịch bản, prompt vừa làm, tất cả thuộc dự án "Thử giai đoạn 3". Lọc Ảnh, lọc theo dự án, gõ tìm "giu am" (không dấu) xem có ra kịch bản có chữ "giữ ấm".
+7. Chọn vài mục bằng ô vuông góc ảnh, chuyển sang "Bỏ khỏi dự án"; mở một kịch bản, bấm Xuất .docx.
+8. Mở Thư viện, mục Chi phí: thấy các lượt vừa gọi. Ở dòng model Gemini ảnh, nhập giá theo trang giá của Google, bấm ra ngoài ô: cột chi phí tính lại. Thanh bên trái hiện chi phí tháng này.
+9. Tắt app, mở lại: Thư viện, dự án và sổ chi phí vẫn còn.

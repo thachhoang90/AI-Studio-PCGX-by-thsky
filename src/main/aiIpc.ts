@@ -1,5 +1,4 @@
-import { app, ipcMain, net, safeStorage, type IpcMainInvokeEvent, type WebContents } from 'electron'
-import { join } from 'node:path'
+import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import {
   MAX_RELAYS,
   PROMPT_MAX,
@@ -20,53 +19,15 @@ import {
   type StreamEvent,
   type TestResult
 } from '../shared/ai'
-import { AiClient, type Fetcher } from './aiClient'
-import { AiStore, type Cipher } from './aiStore'
+import type { AiClient } from './aiClient'
+import type { AiStore } from './aiStore'
+import { services } from './services'
 
 // Nối khóa API với giao diện. Giao diện chỉ gửi khóa vào để lưu, không có lệnh nào đọc khóa ra.
 
-const cipher: Cipher = {
-  available: () => safeStorage.isAsyncEncryptionAvailable(),
-  encrypt: (text) => safeStorage.encryptStringAsync(text),
-  decrypt: async (data) => {
-    const r = await safeStorage.decryptStringAsync(data)
-    return { text: r.result, reEncrypt: r.shouldReEncrypt }
-  }
-}
-
-const fetcher: Fetcher = async (url, init) => {
-  const res = await net.fetch(url, { method: init.method, headers: init.headers, body: init.body, signal: init.signal })
-  return {
-    status: res.status,
-    ok: res.ok,
-    contentType: res.headers.get('content-type') ?? '',
-    text: () => res.text(),
-    chunks: async function* () {
-      if (!res.body) return
-      const reader = res.body.getReader()
-      try {
-        for (;;) {
-          const { done, value } = await reader.read()
-          if (done) return
-          if (value) yield value
-        }
-      } finally {
-        reader.releaseLock()
-      }
-    }
-  }
-}
-
-let store: AiStore | null = null
-let client: AiClient | null = null
-
 async function ready(): Promise<{ store: AiStore; client: AiClient }> {
-  if (!store) {
-    store = new AiStore(join(app.getPath('userData'), 'khoa-api.json'), cipher)
-    client = new AiClient(store, fetcher)
-  }
-  await store.load()
-  return { store, client: client as AiClient }
+  const s = await services()
+  return { store: s.store, client: s.client }
 }
 
 function isConnId(value: unknown): value is string {
@@ -208,7 +169,7 @@ export function registerAiIpc(isTrusted: (event: IpcMainInvokeEvent) => boolean)
     const emit = (e: StreamEvent): void => {
       if (!sender.isDestroyed()) sender.send('ai:stream', e)
     }
-    void c.stream(id, resolved, req, controller.signal, emit).finally(() => running.delete(id))
+    void c.stream(id, resolved, req, controller.signal, emit, task).finally(() => running.delete(id))
     return { ok: true, model: resolved.model, conn: resolved.conn.id }
   })
 

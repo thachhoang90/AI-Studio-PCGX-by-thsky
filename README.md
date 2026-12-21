@@ -4,7 +4,7 @@ AI in one place.
 
 Phần mềm viết kịch bản và tạo ảnh bằng AI. Có bản cài trên Windows (file .exe) và bản chạy trên trình duyệt, dùng chung một mã nguồn. Dùng khóa API chính thức (OpenAI, Anthropic, Google) và khóa nhà cung cấp trung gian dạng tương thích OpenAI hoặc Anthropic (có sẵn mẫu KingOfAPI).
 
-Trạng thái: xong giai đoạn 2 (viết kịch bản bằng API có chữ hiện dần, sửa qua trò chuyện, xuất .docx; công cụ chuẩn hoá prompt ảnh). Các giai đoạn sau xem KE_HOACH.md.
+Trạng thái: xong giai đoạn 3 (tạo ảnh bằng Gemini, Thư viện, Dự án, bảng chi phí), sau giai đoạn 2 (viết kịch bản bằng API, chuẩn hoá prompt ảnh). Các giai đoạn sau xem KE_HOACH.md.
 
 ## Tài liệu
 

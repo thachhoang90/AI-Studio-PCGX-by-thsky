@@ -5,6 +5,8 @@ import { APP_NAME, type AppInfo } from '../shared/appInfo'
 import { isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
 import { MAX_PASTE_LENGTH } from '../shared/inbox'
 import { registerAiIpc } from './aiIpc'
+import { registerLibraryIpc } from './libraryIpc'
+import { flushServices } from './services'
 import { ChatViews } from './chatViews'
 
 function isWebUrl(url: string): boolean {
@@ -106,6 +108,7 @@ ipcMain.handle('clipboard:write', (event, text: unknown) => {
 ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.readText() : ''))
 
 registerAiIpc(fromMainWindow)
+registerLibraryIpc(fromMainWindow, () => mainWindow)
 
 // Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.
 const SAVE_FILTERS = {
@@ -151,6 +154,7 @@ if (!app.requestSingleInstanceLock()) {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
   })
+  app.on('before-quit', () => void flushServices())
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
