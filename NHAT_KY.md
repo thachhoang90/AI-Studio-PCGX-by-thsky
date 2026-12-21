@@ -67,6 +67,20 @@ Bài thử: xem mục Bài thử giai đoạn 2 trong docs/HUONG_DAN_CHAY_THU.md
 
 Bài thử: xem mục Bài thử giai đoạn 3 trong docs/HUONG_DAN_CHAY_THU.md.
 
+## 21/12/2026, giai đoạn 4: Trợ lý code
+
+Đã làm:
+
+- Tab Trợ lý code, chế độ API: ô trò chuyện. Anh nói thứ muốn làm bằng lời thường; AI hỏi lại khi thiếu thông tin, mỗi câu hỏi có nút chọn sẵn; đủ thông tin thì viết kế hoạch ngắn với nút Làm đi và Sửa kế hoạch; anh bấm Làm đi thì AI tự viết file.
+- Mỗi dự án code là một thư mục trong Documents\AI Studio PCGX\Code. App chỉ ghi file chữ (html, css, js, json, md, txt, svg, csv, py, gs, xml) trong thư mục dự án, chặn tên file đi ra ngoài thư mục và lối tắt. Không chạy lệnh nào trên máy.
+- Bên phải: Xem trước (trang chạy trong khung cách ly, không đọc được dữ liệu của app), File (xem nội dung từng file), Thay đổi (lần sửa gần nhất, dòng thêm xanh, dòng bỏ đỏ). Trang báo lỗi thì app hiện dòng vàng kèm nút Nhờ AI sửa lỗi.
+- Hoàn tác từng lần sửa (giữ 20 lần gần nhất), Tải .zip, Mở thư mục. Câu trả lời bị cắt vì quá dài thì file dở không được ghi, có nút Làm tiếp. File có chuỗi giống khóa API thì app cảnh báo.
+- Lịch sử trò chuyện lưu theo từng dự án; lần sau mở lại vẫn còn. Lượt gửi chỉ kèm 12 lượt gần nhất và nội dung file hiện tại để đỡ tốn token. Trần câu trả lời của Trợ lý code nâng lên 16.000 token.
+- Thư viện có thêm thẻ Dự án code. Chế độ Đăng nhập: code dán từ trang chat vào Hộp nhận có nút Đưa vào dự án code.
+- `npm run check` đạt: 79 bài thử tự động. Đã chạy app thật với máy chủ giả: hỏi lại, kế hoạch, Làm đi, ghi 3 file, xem trước, bắt lỗi trang, Nhờ AI sửa lỗi, Thay đổi, Hoàn tác đều chạy đúng. Chưa thử với KingOfAPI thật.
+
+Bài thử: xem mục Bài thử giai đoạn 4 trong docs/HUONG_DAN_CHAY_THU.md.
+
 ## Để sau
 
 - Chọn nơi đưa bản web lên mạng (giai đoạn 5).

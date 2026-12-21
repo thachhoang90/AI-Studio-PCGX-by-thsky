@@ -6,6 +6,7 @@ import { isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
 import { MAX_PASTE_LENGTH } from '../shared/inbox'
 import { registerAiIpc } from './aiIpc'
 import { registerLibraryIpc } from './libraryIpc'
+import { registerCodeIpc } from './codeIpc'
 import { flushServices } from './services'
 import { ChatViews } from './chatViews'
 
@@ -109,18 +110,20 @@ ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.r
 
 registerAiIpc(fromMainWindow)
 registerLibraryIpc(fromMainWindow, () => mainWindow)
+registerCodeIpc(fromMainWindow)
 
 // Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.
 const SAVE_FILTERS = {
   docx: { name: 'Tài liệu Word', extensions: ['docx'] },
   md: { name: 'Văn bản Markdown', extensions: ['md'] },
-  txt: { name: 'Văn bản', extensions: ['txt'] }
+  txt: { name: 'Văn bản', extensions: ['txt'] },
+  zip: { name: 'File nén', extensions: ['zip'] }
 } satisfies Record<string, { name: string; extensions: string[] }>
 
 ipcMain.handle('file:saveAs', async (event, name: unknown, kind: unknown, bytes: unknown) => {
   if (!fromMainWindow(event) || !mainWindow) return { ok: false, error: 'Không được phép' }
-  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt') return { ok: false, error: 'Loại file không hợp lệ.' }
-  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 20_000_000) return { ok: false, error: 'Nội dung file không hợp lệ.' }
+  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt' && kind !== 'zip') return { ok: false, error: 'Loại file không hợp lệ.' }
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 60_000_000) return { ok: false, error: 'Nội dung file không hợp lệ.' }
   const base = typeof name === 'string' ? name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : ''
   const result = await dialog.showSaveDialog(mainWindow, {
     title: 'Lưu file',

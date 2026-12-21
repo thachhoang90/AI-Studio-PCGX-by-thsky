@@ -677,7 +677,7 @@ export interface StreamTarget {
 }
 
 /** Trần token theo việc. Bên trung gian giữ tiền ví theo trần này, nên không đặt quá cao. */
-export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, chuan_hoa: 3000, code: 8000 }
+export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, chuan_hoa: 3000, code: 16000 }
 export type AddRelayResult = AiResult<{ id: string }>
 
 export interface RelayInput {

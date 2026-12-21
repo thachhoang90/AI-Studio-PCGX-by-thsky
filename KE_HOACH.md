@@ -249,6 +249,7 @@ Bảng gộp:
 - Mục tiêu: ô trò chuyện, AI hỏi lại bằng nút chọn, viết kế hoạch, tạo và sửa file trong thư mục dự án, xem trước trang web, Hoàn tác, Tải .zip; dự án code vào Thư viện. Chưa chạy lệnh trên máy.
 - Anh thấy: gõ "làm trang đăng ký tham dự hội thảo", trả lời 2 đến 3 câu, bấm Làm đi; khung Xem trước hiện trang bấm thử được.
 - Cách thử: yêu cầu 3 lần sửa liên tiếp bằng lời thường, rồi Hoàn tác một lần; thử cùng việc với 2 model.
+- Trạng thái: xong mã, bản cài v0.4.0; chưa thử với KingOfAPI thật.
 
 ### Giai đoạn 5. Bản web và hoàn thiện
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { WorkspaceId } from '../../../../shared/prompts'
-import { copyText, readClipboard } from '../../platform'
+import { filesFromPaste } from '../../../../shared/codeAgent'
+import { codeApi, copyText, readClipboard } from '../../platform'
+import { useCodeUi } from '../../store/code'
 import { useInbox, type AddResult, type InboxItem } from '../../store/inbox'
 
 const FROM_LABEL: Record<WorkspaceId, string> = { 'kich-ban': 'Kịch bản', 'tao-anh': 'Tạo ảnh', code: 'Code' }
@@ -20,9 +22,33 @@ function resultMessage(result: AddResult | 'denied' | null): string {
   return 'Nội dung quá dài, anh chép từng phần.'
 }
 
+/** Ghi code chép từ trang chat vào dự án code đang mở (chưa mở dự án nào thì tạo dự án mới). */
+async function putIntoCodeProject(item: InboxItem): Promise<string> {
+  const api = codeApi()
+  const files = filesFromPaste(item.text)
+  if (!api || files.length === 0) return 'Không nhận ra file code nào trong nội dung này.'
+  let id = useCodeUi.getState().activeId
+  let name = ''
+  const list = await api.list()
+  const found = list.find((p) => p.id === id)
+  if (found) name = found.name
+  else {
+    const c = await api.create(item.summary.slice(0, 40) || 'Code dán từ chat')
+    if (!c.ok) return c.error
+    id = c.project.id
+    name = c.project.name
+    useCodeUi.getState().setActive(id)
+  }
+  const r = await api.apply(id!, files, 'Dán từ chat')
+  if (!r.ok) return r.error
+  return `Đã ghi ${files.map((f) => f.path).join(', ')} vào dự án "${name}". Bật Dùng API để xem trước và hoàn tác.`
+}
+
 function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
   const remove = useInbox((s) => s.remove)
   const [open, setOpen] = useState(false)
+  const [codeNote, setCodeNote] = useState('')
+  const canCode = codeApi() !== null && item.from === 'code' && filesFromPaste(item.text).length > 0
   return (
     <li className="rounded-lg border border-line bg-surface p-3">
       <p className="text-[12px] font-semibold text-accent">
@@ -46,6 +72,12 @@ function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
           Xóa
         </button>
       </div>
+      {canCode ? (
+        <button type="button" onClick={() => void putIntoCodeProject(item).then(setCodeNote)} className="mt-2 rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:border-accent">
+          Đưa vào dự án code
+        </button>
+      ) : null}
+      {codeNote ? <p className="mt-1 text-[12px] text-muted">{codeNote}</p> : null}
     </li>
   )
 }

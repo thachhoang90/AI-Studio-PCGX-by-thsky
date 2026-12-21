@@ -90,3 +90,17 @@ Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở C�
 7. Chọn vài mục bằng ô vuông góc ảnh, chuyển sang "Bỏ khỏi dự án"; mở một kịch bản, bấm Xuất .docx.
 8. Mở Thư viện, mục Chi phí: thấy các lượt vừa gọi. Ở dòng model Gemini ảnh, nhập giá theo trang giá của Google, bấm ra ngoài ô: cột chi phí tính lại. Thanh bên trái hiện chi phí tháng này.
 9. Tắt app, mở lại: Thư viện, dự án và sổ chi phí vẫn còn.
+
+## Bài thử giai đoạn 4
+
+Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu ở Cài đặt khóa API, và đã chọn model cho việc Viết code.
+
+1. Vào Trợ lý code (Ctrl+4). Màn hình mở sẵn ở chế độ API. Bấm Dự án mới, gõ "làm trang đăng ký tham dự hội thảo", Enter.
+2. AI hỏi lại 1 đến 3 câu, mỗi câu có nút chọn. Bấm chọn (nhiều câu thì chọn hết rồi bấm Gửi trả lời). AI viết kế hoạch: bấm Làm đi.
+3. Chờ AI viết file: dòng trạng thái ghi đang viết file nào. Xong thì khung Xem trước hiện trang, bấm thử các nút, ô trong trang.
+4. Gõ 3 lần sửa liên tiếp, ví dụ "đổi màu nền sang xanh nhạt", "thêm ô số điện thoại", "thêm nút in danh sách". Mỗi lần xem thẻ Thay đổi.
+5. Bấm Hoàn tác một lần: trang về như trước lần sửa cuối.
+6. Bấm Tải .zip, mở file zip, mở index.html bằng trình duyệt. Bấm Mở thư mục để thấy file trên máy.
+7. Đổi model ở ô Model (ví dụ gpt-6.1-sol), làm lại cùng việc trong một dự án mới để so sánh.
+8. Tắt app, mở lại: dự án, trò chuyện và file vẫn còn. Thư viện, thẻ Dự án code có dự án vừa làm.
+

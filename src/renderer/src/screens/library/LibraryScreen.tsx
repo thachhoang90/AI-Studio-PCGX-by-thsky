@@ -4,6 +4,7 @@ import { scriptToDocx } from '../../lib/docx'
 import { saveFile } from '../../lib/files'
 import { copyText, isDesktop } from '../../platform'
 import { useLibrary } from '../../store/library'
+import { CodeProjectsView } from './CodeProjectsView'
 import { CostView } from './CostView'
 import { ImageThumb, ImageViewer } from './ImageThumb'
 
@@ -280,7 +281,7 @@ function Items(): React.JSX.Element {
 
 export function LibraryScreen(): React.JSX.Element {
   const refresh = useLibrary((s) => s.refresh)
-  const [tab, setTab] = useState<'items' | 'cost'>('items')
+  const [tab, setTab] = useState<'items' | 'code' | 'cost'>('items')
 
   useEffect(() => {
     void refresh()
@@ -299,10 +300,11 @@ export function LibraryScreen(): React.JSX.Element {
     <div className="flex h-full min-h-0 flex-col gap-3 px-4 py-3">
       <header className="flex items-center gap-3">
         <h1 className="text-[17px] font-bold">Thư viện</h1>
-        <div role="tablist" aria-label="Thư viện hoặc chi phí" className="flex rounded-lg border border-line bg-surface p-0.5">
+        <div role="tablist" aria-label="Phần của Thư viện" className="flex rounded-lg border border-line bg-surface p-0.5">
           {(
             [
               ['items', 'Đã làm'],
+              ['code', 'Dự án code'],
               ['cost', 'Chi phí']
             ] as const
           ).map(([id, text]) => (
@@ -319,7 +321,7 @@ export function LibraryScreen(): React.JSX.Element {
           ))}
         </div>
       </header>
-      {tab === 'items' ? <Items /> : <CostView />}
+      {tab === 'items' ? <Items /> : tab === 'code' ? <CodeProjectsView /> : <CostView />}
     </div>
   )
 }

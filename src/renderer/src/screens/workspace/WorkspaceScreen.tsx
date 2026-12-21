@@ -1,6 +1,7 @@
 import type { Section } from '../../../../shared/sections'
 import type { WorkspaceId } from '../../../../shared/prompts'
-import { isDesktop } from '../../platform'
+import { codeApi, isDesktop } from '../../platform'
+import { CodeScreen } from '../code/CodeScreen'
 import { useWorkspace } from '../../store/workspace'
 import { PromptToolScreen } from '../prompt/PromptToolScreen'
 import { ScriptApiScreen } from '../script/ScriptApiScreen'
@@ -68,6 +69,8 @@ export function WorkspaceScreen({ section, workspace }: { section: Section; work
             <ScriptApiScreen />
           ) : isDesktop() && workspace === 'tao-anh' ? (
             <PromptToolScreen />
+          ) : workspace === 'code' && codeApi() ? (
+            <CodeScreen />
           ) : (
             <ApiView workspace={workspace} />
           )}

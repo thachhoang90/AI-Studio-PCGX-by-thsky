@@ -66,6 +66,20 @@ const api: AppApi = {
     setPrice: (conn, model, price) => ipcRenderer.invoke('cost:setPrice', conn, model, price) as Promise<Ack>,
     clear: () => ipcRenderer.invoke('cost:clear') as Promise<Ack>
   },
+  code: {
+    rootDir: () => ipcRenderer.invoke('code:root'),
+    list: () => ipcRenderer.invoke('code:list'),
+    create: (name) => ipcRenderer.invoke('code:create', name),
+    remove: (id) => ipcRenderer.invoke('code:remove', id),
+    files: (id) => ipcRenderer.invoke('code:files', id),
+    readAll: (id) => ipcRenderer.invoke('code:readAll', id),
+    apply: (id, changes, note) => ipcRenderer.invoke('code:apply', id, changes, note),
+    undo: (id) => ipcRenderer.invoke('code:undo', id),
+    undoCount: (id) => ipcRenderer.invoke('code:undoCount', id),
+    loadChat: (id) => ipcRenderer.invoke('code:loadChat', id),
+    saveChat: (id, turns) => ipcRenderer.invoke('code:saveChat', id, turns),
+    reveal: (id) => ipcRenderer.invoke('code:reveal', id)
+  },
   files: {
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) =>
       ipcRenderer.invoke('file:saveAs', suggestedName, kind, bytes) as Promise<SaveFileResult>

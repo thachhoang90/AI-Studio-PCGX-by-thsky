@@ -1,7 +1,7 @@
 {
   "name": "ai-studio-pcgx",
   "productName": "AI Studio PCGX by thsky",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Phần mềm viết kịch bản và tạo ảnh bằng AI, có bản cài Windows và bản chạy trên web",
   "author": "thsky",
@@ -29,6 +29,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "fflate": "^0.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",

@@ -36,3 +36,8 @@ export async function readClipboard(): Promise<string | null> {
     return null
   }
 }
+
+/** Nơi lưu dự án code: app Windows ghi file trên máy, bản web lưu trong trình duyệt. */
+export function codeApi(): import('../../shared/codeProject').CodeApi | null {
+  return window.api?.code ?? null
+}

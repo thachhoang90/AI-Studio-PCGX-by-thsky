@@ -6,6 +6,8 @@ import type { LedgerEntry, ModelPrice, PriceTable } from '../shared/cost'
 import type { LibraryItem, LibraryState, Project, TextItemInput } from '../shared/library'
 import type { AskImage } from '../shared/ai'
 
+import type { CodeApi } from '../shared/codeProject'
+
 export type Ack = { ok: true } | { ok: false; error: string }
 export type GenerateResult = { ok: true; items: LibraryItem[]; errors: string[] } | { ok: false; error: string }
 export interface GenerateInput {
@@ -16,7 +18,7 @@ export interface GenerateInput {
   refs: AskImage[]
 }
 export type StreamStart = { ok: true; model: string; conn: string } | { ok: false; error: string }
-export type SaveFileKind = 'docx' | 'md' | 'txt'
+export type SaveFileKind = 'docx' | 'md' | 'txt' | 'zip'
 export type SaveFileResult = { ok: true; path: string } | { ok: false; canceled?: boolean; error?: string }
 
 /** Cầu nối từ giao diện sang tiến trình chính của Electron. Bản web không có. */
@@ -72,6 +74,7 @@ export interface AppApi {
     setPrice: (conn: string, model: string, price: Omit<ModelPrice, 'source'> | null) => Promise<Ack>
     clear: () => Promise<Ack>
   }
+  code: CodeApi
   files: {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>

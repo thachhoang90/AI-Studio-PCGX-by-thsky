@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Xem trước</title>
+    <script>
+// Khung xem trước của Trợ lý code. Trang này chạy trong khung cách ly (không cùng nguồn với app),
+// nhận nội dung trang một lần từ app rồi thay toàn bộ tài liệu bằng nội dung đó.
+;(function () {
+  var done = false
+  window.addEventListener('message', function (e) {
+    if (done || e.source !== window.parent || !e.data || e.data.type !== 'pcgx-preview' || typeof e.data.html !== 'string') return
+    done = true
+    document.open()
+    document.write(e.data.html)
+    document.close()
+  })
+  window.parent.postMessage({ type: 'pcgx-preview-ready' }, '*')
+})()
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; color: #667085; padding: 24px">
+    Đang mở trang...
+  </body>
+</html>
