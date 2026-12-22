@@ -106,5 +106,17 @@ Theo yêu cầu của Mr. Thach trước khi cài:
 - Bản web: phần dọn dẹp hiện dung lượng trang đang dùng trên hạn mức của trình duyệt, ảnh thừa, lịch sử Hoàn tác, ảnh chưa thuộc dự án.
 - `npm run check` đạt: 86 bài thử tự động. Đã chạy app thật: quét thấy đúng tệp tạm và ảnh thừa cài sẵn, xóa xong hai thứ đó mất, ảnh trong Thư viện còn nguyên. Hộp thoại chọn thư mục của Windows không chạy được trên máy làm việc của Claude; phần chép và chuyển dữ liệu đã thử bằng bài thử tự động.
 
+## 22/12/2026, bản 1.0.2: phân tích ảnh và tab Thiết kế
+
+Theo yêu cầu của Mr. Thach:
+
+- Phân tích ảnh (tab Tạo ảnh, thẻ mới Phân tích ảnh): đưa ảnh vào (kéo thả, Ctrl+V, chọn file), chọn model ảnh sẽ dùng và khổ, bấm Phân tích. AI trả về mô tả chi tiết tiếng Việt, prompt tiếng Anh để tạo lại (sửa được), bản dịch, bảng màu mã hex, chữ có trong ảnh, bố cục, kiểu chữ, negative prompt và từng phần của prompt. Bấm Tạo ảnh từ prompt này, có thể kèm ảnh gốc làm tham chiếu. Giữ 20 lần phân tích gần nhất (ảnh nhỏ để nhận ra).
+- Việc mới trong Cài đặt, Model cho từng việc: Phân tích ảnh, thiết kế. Cần model đọc được ảnh; app gợi ý GPT (gpt-6.1-sol) hoặc Gemini.
+- Tab mới Thiết kế (Ctrl+4), mở sẵn ở chế độ API: thẻ Theo mẫu có sẵn (bước 1 phân tích mẫu; bước 2 ghi chủ đề, chữ mới, màu, chọn Giống mẫu nhất có thể hoặc Lấy cảm hứng, AI viết prompt tái hiện kèm 2 phương án), thẻ Gợi ý ý tưởng (8 loại thiết kế, chủ đề, chữ, phong cách, màu, người xem, số ý tưởng; mỗi ý tưởng có bố cục, màu, kiểu chữ, prompt), thẻ Tạo ảnh (Gemini, ảnh mẫu tự đưa vào làm tham chiếu).
+- Chế độ Đăng nhập: mẫu lệnh Phân tích ảnh để tái hiện (tab Tạo ảnh), Phân tích mẫu thiết kế, Tái hiện mẫu với nội dung mới, Gợi ý ý tưởng thiết kế (tab Thiết kế). App không tự gửi ảnh vào trang chat và không tự đọc câu trả lời: anh đính ảnh, chép câu trả lời về Hộp nhận; câu trả lời phân tích đúng khuôn có nút Xem dạng phân tích.
+- Thư viện tự lưu kết quả phân tích, prompt tái hiện và từng ý tưởng (loại Prompt).
+- Thứ tự mục đổi: Thiết kế là Ctrl+4, Trợ lý code Ctrl+5, Thư viện Ctrl+6, Cài đặt Ctrl+7, Hướng dẫn Ctrl+8.
+- `npm run check` đạt: 89 bài thử tự động. Đã chạy app thật với máy chủ giả: phân tích ảnh, tạo ảnh kèm ảnh gốc, phân tích mẫu, viết prompt tái hiện, gợi ý 2 ý tưởng, tạo 2 ảnh từ ý tưởng, Thư viện lưu đủ.
+
 ## Để sau
 

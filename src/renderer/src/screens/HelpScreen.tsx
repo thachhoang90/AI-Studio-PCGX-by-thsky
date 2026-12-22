@@ -23,6 +23,15 @@ export function HelpScreen(): React.JSX.Element {
         <h2 className={h2}>Các tab</h2>
         <p className={p}>Viết kịch bản: điền chủ đề, độ dài, người xem rồi bấm Viết kịch bản. Gõ yêu cầu sửa bằng lời thường, mỗi lần sửa thành một bản mới. Xuất .docx hoặc .md.</p>
         <p className={p}>Tạo ảnh: gõ mô tả ngắn tiếng Việt, bấm Chuẩn hoá để có prompt tiếng Anh đầy đủ, rồi Tạo ảnh từ prompt này. Tạo ảnh cần khóa Google chính thức.</p>
+        <p className={p}>
+          Phân tích ảnh (tab Tạo ảnh, thẻ Phân tích ảnh): đưa một ảnh vào, bấm Phân tích. AI trả về mô tả chi tiết, bảng màu, chữ có trong ảnh và prompt tiếng Anh để tạo lại; bấm Tạo ảnh từ prompt này, có thể kèm ảnh gốc làm tham chiếu. Cần model đọc được ảnh: chọn GPT hoặc Gemini cho việc Phân tích ảnh, thiết kế ở Cài đặt.
+        </p>
+        <p className={p}>
+          Thiết kế: thẻ Theo mẫu có sẵn phân tích một mẫu anh thích (poster, banner, ảnh bìa), rồi anh ghi chữ và chủ đề mới, AI viết prompt tái hiện cùng phong cách. Thẻ Gợi ý ý tưởng: chọn loại thiết kế, gõ chủ đề, AI đưa vài ý tưởng khác nhau kèm bố cục, màu, kiểu chữ và prompt. Bấm Tạo ảnh để dựng bằng Gemini; chữ tiếng Việt trong ảnh do AI vẽ đôi khi sai dấu, anh nên kiểm và sửa bằng phần mềm thiết kế nếu cần.
+        </p>
+        <p className={p}>
+          Ở chế độ Đăng nhập, app không tự gửi ảnh vào trang chat và không tự đọc câu trả lời: anh chép mẫu lệnh Phân tích ảnh, tự đính ảnh vào khung chat của ChatGPT hay Gemini rồi gửi; chép câu trả lời, bấm Dán vào Hộp nhận, rồi bấm Xem dạng phân tích để xem gọn trong app.
+        </p>
         <p className={p}>Trợ lý code: nói thứ muốn làm, ví dụ một trang đăng ký. AI hỏi lại bằng nút chọn, viết kế hoạch, anh bấm Làm đi thì AI tự viết file và cho xem trước. Trang báo lỗi thì bấm Nhờ AI sửa lỗi. Hoàn tác để quay lại lần sửa trước, Tải .zip để lấy file.</p>
         <p className={p}>Thư viện: mọi kịch bản, prompt, ảnh, dự án code đã làm; thẻ Chi phí ghi số token đã dùng và tiền ước tính. Dự án: gom mọi thứ của cùng một video, đặt Đang làm để việc mới tự vào đó.</p>
       </section>
@@ -55,7 +64,7 @@ export function HelpScreen(): React.JSX.Element {
       <section className={box}>
         <h2 className={h2}>Phím tắt</h2>
         <ul className={`${p} list-disc pl-5`}>
-          <li>Ctrl+1 đến Ctrl+7: chuyển giữa các mục theo thứ tự trên thanh bên trái.</li>
+          <li>Ctrl+1 đến Ctrl+8: chuyển giữa các mục theo thứ tự trên thanh bên trái.</li>
           <li>Ctrl+Enter ở ô mô tả ảnh: chuẩn hoá prompt. Enter ở ô Trợ lý code: gửi; Shift+Enter: xuống dòng.</li>
           <li>Ctrl+V ở ô ảnh tham chiếu: dán ảnh vừa chép.</li>
         </ul>

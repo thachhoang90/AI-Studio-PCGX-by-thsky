@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { TextItemInput } from '../../../shared/library'
+import { useDesign } from '../store/design'
 import { useInbox } from '../store/inbox'
 import { useLibrary } from '../store/library'
 import { usePromptTool } from '../store/promptTool'
@@ -34,6 +35,21 @@ function collect(): (TextItemInput & { sourceId: string })[] {
   for (const r of usePromptTool.getState().results) {
     const text = r.promptVi ? `${r.prompt}\n\nBản dịch: ${r.promptVi}` : r.prompt
     out.push({ kind: 'prompt', title: r.description || r.prompt.slice(0, 80), text, model: r.model, sourceId: r.id })
+  }
+  const d = useDesign.getState()
+  for (const a of d.analyses) {
+    const text = [a.prompt, a.promptVi && `Bản dịch: ${a.promptVi}`, `Mô tả: ${a.description}`, a.texts.length ? `Chữ trong ảnh: ${a.texts.join(' | ')}` : '', a.palette.length ? `Màu: ${a.palette.join(', ')}` : '', a.layout && `Bố cục: ${a.layout}`, a.typography && `Kiểu chữ: ${a.typography}`]
+      .filter(Boolean)
+      .join('\n\n')
+    out.push({ kind: 'prompt', title: `Phân tích ${a.mode === 'thiet-ke' ? 'mẫu thiết kế' : 'ảnh'}: ${a.description.slice(0, 60)}`, text, model: a.model, sourceId: a.id })
+  }
+  for (const r of d.remakes) {
+    out.push({ kind: 'prompt', title: `Tái hiện mẫu: ${r.input.subject || r.prompt.slice(0, 60)}`, text: r.promptVi ? `${r.prompt}\n\nBản dịch: ${r.promptVi}` : r.prompt, model: r.model, sourceId: r.id })
+  }
+  for (const set of d.ideaSets) {
+    set.ideas.forEach((idea, i) => {
+      out.push({ kind: 'prompt', title: `Ý tưởng thiết kế: ${idea.title}`, text: [idea.prompt, idea.concept && `Ý tưởng: ${idea.concept}`, idea.layout && `Bố cục: ${idea.layout}`].filter(Boolean).join('\n\n'), model: set.model, sourceId: `${set.id}-${i}` })
+    })
   }
   for (const i of useInbox.getState().items) {
     out.push({ kind: 'inbox', title: `${i.label}: ${i.summary}`, text: i.text, model: '', sourceId: `hn-${i.id}`.slice(0, 60) })
@@ -73,7 +89,7 @@ export function useLibrarySync(): void {
       clearTimeout(timer)
       timer = setTimeout(() => void run(), 1500)
     }
-    const offs = [useScripts.subscribe(schedule), usePromptTool.subscribe(schedule), useInbox.subscribe(schedule)]
+    const offs = [useScripts.subscribe(schedule), usePromptTool.subscribe(schedule), useInbox.subscribe(schedule), useDesign.subscribe(schedule)]
     schedule()
     return () => {
       clearTimeout(timer)

@@ -19,6 +19,8 @@ import { useInbox } from '../../store/inbox'
 import { useImageGen } from '../../store/imageGen'
 import { usePromptTool, type PromptResult } from '../../store/promptTool'
 import { ImagePanel } from '../image/ImagePanel'
+import { useDesign } from '../../store/design'
+import { AnalyzePanel } from '../design/AnalyzePanel'
 
 const label = 'text-[12px] font-semibold text-muted'
 const chip = (on: boolean): string =>
@@ -150,7 +152,9 @@ export function PromptToolScreen(): React.JSX.Element {
   const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
-  const [tab, setTab] = useState<'prompt' | 'image'>('prompt')
+  const tab = useDesign((x) => x.imageTab)
+  const setTab = useDesign((x) => x.setImageTab)
+  const setPendingRefs = useImageGen((x) => x.setPendingRefs)
   const setImagePrompt = useImageGen((x) => x.setPrompt)
   const fileRef = useRef<HTMLInputElement>(null)
   const busyRef = useRef(busy)
@@ -199,6 +203,45 @@ export function PromptToolScreen(): React.JSX.Element {
     s.add({ ...parsed, model: r.model, description: s.description })
     setTab('prompt')
     setNote(r.truncated ? 'Câu trả lời bị cắt vì quá dài, có thể thiếu phương án khác.' : '')
+  }
+
+  const tabsRow = (
+        <div role="tablist" aria-label="Chuẩn hoá, phân tích hoặc tạo ảnh" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
+          {(
+            [
+              ['prompt', 'Chuẩn hoá prompt'],
+              ['analyze', 'Phân tích ảnh'],
+              ['image', 'Tạo ảnh']
+            ] as const
+          ).map(([id, text]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+  )
+
+  if (tab === 'analyze') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {tabsRow}
+        <AnalyzePanel
+          mode="anh"
+          onMakeImage={(p, refs) => {
+            setImagePrompt(p)
+            setPendingRefs(refs)
+            setTab('image')
+          }}
+        />
+      </div>
+    )
   }
 
   return (
@@ -332,25 +375,7 @@ export function PromptToolScreen(): React.JSX.Element {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <div role="tablist" aria-label="Chuẩn hoá hoặc tạo ảnh" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
-          {(
-            [
-              ['prompt', 'Prompt'],
-              ['image', 'Tạo ảnh']
-            ] as const
-          ).map(([id, text]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
+        {tabsRow}
         {tab === 'image' ? <ImagePanel /> : <>
         {error ? (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-[13px] text-danger">

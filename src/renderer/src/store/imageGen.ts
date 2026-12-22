@@ -1,6 +1,13 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import type { AskImage } from '../../../shared/ai'
 import { GEMINI_IMAGE_MODELS, IMAGE_COUNT_MAX, IMAGE_PROMPT_MAX } from '../../../shared/imageGen'
+
+export interface RefImage {
+  image: AskImage
+  preview: string
+  label: string
+}
 
 // Bảng Tạo ảnh: prompt đang dùng, model, số ảnh và các ảnh vừa tạo (mã trong Thư viện).
 
@@ -10,6 +17,9 @@ interface ImageGenState {
   count: number
   /** Ảnh của các lần tạo gần nhất, mới nhất trước. */
   recent: string[]
+  /** Ảnh tham chiếu gửi sang từ Phân tích ảnh hay Thiết kế; bảng Tạo ảnh lấy rồi xóa. Không lưu lại. */
+  pendingRefs: RefImage[] | null
+  setPendingRefs: (refs: RefImage[] | null) => void
   setPrompt: (prompt: string) => void
   setModel: (model: string) => void
   setCount: (count: number) => void
@@ -24,6 +34,8 @@ export const useImageGen = create<ImageGenState>()(
       model: GEMINI_IMAGE_MODELS[0]!,
       count: 2,
       recent: [],
+      pendingRefs: null,
+      setPendingRefs: (pendingRefs) => set({ pendingRefs }),
       setPrompt: (prompt) => set({ prompt: prompt.slice(0, IMAGE_PROMPT_MAX) }),
       setModel: (model) => set({ model }),
       setCount: (count) => set({ count: Math.max(1, Math.min(IMAGE_COUNT_MAX, count)) }),
@@ -34,6 +46,7 @@ export const useImageGen = create<ImageGenState>()(
       name: 'ai-studio-pcgx:tao-anh',
       version: 1,
       storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ prompt: s.prompt, model: s.model, count: s.count, recent: s.recent }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ImageGenState>
         return {

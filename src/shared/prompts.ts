@@ -1,9 +1,11 @@
 // Mẫu prompt cho chế độ Đăng nhập: anh điền vài ô, app ghép thành câu lệnh và chép vào khay nhớ;
 // anh tự dán vào khung chat và tự bấm gửi. Mỗi tab có bộ mẫu riêng.
 
-export type WorkspaceId = 'kich-ban' | 'tao-anh' | 'code'
+import { ANALYSIS_JSON_SHAPE } from './analysis'
 
-export const WORKSPACE_IDS: readonly WorkspaceId[] = ['kich-ban', 'tao-anh', 'code']
+export type WorkspaceId = 'kich-ban' | 'tao-anh' | 'thiet-ke' | 'code'
+
+export const WORKSPACE_IDS: readonly WorkspaceId[] = ['kich-ban', 'tao-anh', 'thiet-ke', 'code']
 
 export function isWorkspaceId(value: unknown): value is WorkspaceId {
   return typeof value === 'string' && (WORKSPACE_IDS as readonly string[]).includes(value)
@@ -148,6 +150,76 @@ Rules:
 Changes I want: {{ghi_chu}}
 
 Output: the final prompt in English first, then a labeled breakdown (Subject, Setting, Lighting, Camera, Style, Colors, Mood), then a Vietnamese translation of the final prompt.`
+  },
+
+  {
+    id: 'anh-phan-tich',
+    workspace: 'tao-anh',
+    title: 'Phân tích ảnh để tái hiện',
+    description: 'Gửi kèm ảnh trong khung chat (GPT hoặc Gemini). AI trả về mô tả chính xác và prompt; chép câu trả lời về Hộp nhận để xem gọn trong app.',
+    fields: [
+      { key: 'chu_y', label: 'Cần chú ý thêm', placeholder: 'ánh sáng và chất liệu vải', multiline: true },
+      { key: 'kho', label: 'Khổ ảnh', placeholder: '16:9' }
+    ],
+    body: `Tôi gửi kèm một ảnh. Hãy phân tích thật chính xác để một AI tạo ảnh có thể tạo lại ảnh này giống nhất có thể.
+Chú ý thêm: {{chu_y}}
+Khổ ảnh cho prompt: {{kho}}
+
+Chỉ mô tả những gì thấy được, chép đúng chữ có trong ảnh, không nêu tên người thật.
+Trả lời bằng MỘT khối JSON duy nhất, không thêm chữ nào khác, đúng khuôn sau:
+${ANALYSIS_JSON_SHAPE}`
+  },
+
+  // ---------- Thiết kế ----------
+  {
+    id: 'tk-phan-tich-mau',
+    workspace: 'thiet-ke',
+    title: 'Phân tích mẫu thiết kế',
+    description: 'Gửi kèm ảnh mẫu (poster, banner, ảnh bìa) trong khung chat. AI tả bố cục, kiểu chữ, màu và viết prompt tái hiện.',
+    fields: [{ key: 'chu_y', label: 'Cần chú ý thêm', placeholder: 'bố cục và kiểu chữ tiêu đề', multiline: true }],
+    body: `Tôi gửi kèm một mẫu thiết kế. Hãy phân tích bố cục, khối chữ, kiểu chữ, màu, các chi tiết đồ hoạ để có thể tái hiện mẫu này bằng AI tạo ảnh.
+Chú ý thêm: {{chu_y}}
+
+Chép đúng chữ có trong mẫu. Trả lời bằng MỘT khối JSON duy nhất, không thêm chữ nào khác, đúng khuôn sau:
+${ANALYSIS_JSON_SHAPE}`
+  },
+  {
+    id: 'tk-tai-hien',
+    workspace: 'thiet-ke',
+    title: 'Tái hiện mẫu với nội dung mới',
+    description: 'Gửi kèm ảnh mẫu, ghi nội dung mới. AI viết prompt tạo thiết kế cùng phong cách với chữ và chủ đề của anh.',
+    fields: [
+      { key: 'chu_de', label: 'Chủ đề, thương hiệu mới', placeholder: 'quán cà phê Mộc, khai trương' },
+      { key: 'chu', label: 'Chữ trên thiết kế (mỗi dòng một khối)', placeholder: 'KHAI TRƯƠNG\nGiảm 30% tuần đầu', multiline: true },
+      { key: 'mau', label: 'Màu', placeholder: 'giữ như mẫu' },
+      { key: 'kho', label: 'Khổ', placeholder: '4:5' }
+    ],
+    body: `Tôi gửi kèm một mẫu thiết kế. Hãy viết một prompt tiếng Anh để AI tạo ảnh làm thiết kế mới giữ bố cục, phong cách, kiểu chữ của mẫu nhưng với nội dung sau.
+Chủ đề, thương hiệu: {{chu_de}}
+Chữ trên thiết kế (giữ nguyên, có dấu tiếng Việt):
+{{chu}}
+Màu: {{mau}}
+Khổ: {{kho}}
+
+Đặt mỗi khối chữ trong ngoặc kép trong prompt, nói rõ vị trí và kiểu chữ. Không chép logo hay tên thương hiệu của mẫu.
+Trả về: prompt tiếng Anh, rồi bản dịch tiếng Việt, rồi 2 phương án khác (tối giản, nổi bật).`
+  },
+  {
+    id: 'tk-y-tuong',
+    workspace: 'thiet-ke',
+    title: 'Gợi ý ý tưởng thiết kế',
+    description: 'AI đưa vài ý tưởng khác nhau cho thiết kế, mỗi ý tưởng kèm bố cục, màu, kiểu chữ và prompt tạo ảnh.',
+    fields: [
+      { key: 'loai', label: 'Loại thiết kế', placeholder: 'ảnh bìa YouTube' },
+      { key: 'chu_de', label: 'Chủ đề', placeholder: '5 món ăn sáng Hà Nội dưới 30 nghìn', multiline: true },
+      { key: 'chu', label: 'Chữ muốn có', placeholder: 'ĂN SÁNG 30K' },
+      { key: 'phong_cach', label: 'Phong cách', placeholder: 'tươi sáng, gần gũi' }
+    ],
+    body: `Bạn là giám đốc sáng tạo. Hãy đề xuất 4 ý tưởng khác nhau cho thiết kế sau, mỗi ý tưởng gồm: tên, ý tưởng (2 câu), bố cục, bảng màu (mã hex), kiểu chữ gợi ý, chữ trên thiết kế, và một prompt tiếng Anh chi tiết để tạo ảnh (chữ tiếng Việt đặt trong ngoặc kép).
+Loại thiết kế: {{loai}}
+Chủ đề: {{chu_de}}
+Chữ muốn có: {{chu}}
+Phong cách: {{phong_cach}}`
   },
 
   // ---------- Trợ lý code ----------

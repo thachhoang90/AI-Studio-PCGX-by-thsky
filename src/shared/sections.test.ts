@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SECTION, SECTIONS, isSectionId, sectionFromHash } from './sections'
 
 describe('sections', () => {
-  it('có đủ 7 mục, id không trùng', () => {
-    expect(SECTIONS).toHaveLength(7)
-    expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(7)
+  it('có đủ 8 mục, id không trùng', () => {
+    expect(SECTIONS).toHaveLength(8)
+    expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(8)
   })
 
   it('nhận id hợp lệ, từ chối id lạ', () => {

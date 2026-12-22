@@ -103,7 +103,7 @@ export interface AppApi {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>
   }
-  /** Ctrl+1..7 bấm khi con trỏ đang ở trong khung chat. */
+  /** Ctrl+1..8 bấm khi con trỏ đang ở trong khung chat. */
   onShortcut: (listener: (key: string) => void) => () => void
 }
 

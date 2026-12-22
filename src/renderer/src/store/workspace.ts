@@ -6,8 +6,8 @@ import { WORKSPACE_IDS, getTemplate, templatesFor, type WorkspaceId } from '../.
 export type WorkMode = 'login' | 'api'
 
 /** Anh chốt: Viết kịch bản và Tạo ảnh mở ở chế độ Đăng nhập, Trợ lý code mở ở chế độ API. */
-export const DEFAULT_MODES: Record<WorkspaceId, WorkMode> = { 'kich-ban': 'login', 'tao-anh': 'login', code: 'api' }
-export const DEFAULT_VENDORS: Record<WorkspaceId, VendorId> = { 'kich-ban': 'claude', 'tao-anh': 'gemini', code: 'claude' }
+export const DEFAULT_MODES: Record<WorkspaceId, WorkMode> = { 'kich-ban': 'login', 'tao-anh': 'login', 'thiet-ke': 'api', code: 'api' }
+export const DEFAULT_VENDORS: Record<WorkspaceId, VendorId> = { 'kich-ban': 'claude', 'tao-anh': 'gemini', 'thiet-ke': 'gemini', code: 'claude' }
 
 function firstTemplate(w: WorkspaceId): string {
   return templatesFor(w)[0]?.id ?? ''
@@ -32,7 +32,7 @@ export const useWorkspace = create<WorkspaceState>()(
     (set) => ({
       modes: { ...DEFAULT_MODES },
       vendors: { ...DEFAULT_VENDORS },
-      templates: { 'kich-ban': firstTemplate('kich-ban'), 'tao-anh': firstTemplate('tao-anh'), code: firstTemplate('code') },
+      templates: { 'kich-ban': firstTemplate('kich-ban'), 'tao-anh': firstTemplate('tao-anh'), 'thiet-ke': firstTemplate('thiet-ke'), code: firstTemplate('code') },
       fieldValues: {},
       showSidebars: true,
       setMode: (w, mode) => set((s) => ({ modes: { ...s.modes, [w]: mode } })),

@@ -5,12 +5,13 @@ import { copyText, hasApi } from '../../platform'
 import { useAi } from '../../store/ai'
 import { useUi } from '../../store/ui'
 
-const TASK_OF: Record<WorkspaceId, AiTask> = { 'kich-ban': 'kich_ban', 'tao-anh': 'chuan_hoa', code: 'code' }
+const TASK_OF: Record<WorkspaceId, AiTask> = { 'kich-ban': 'kich_ban', 'tao-anh': 'chuan_hoa', 'thiet-ke': 'phan_tich', code: 'code' }
 
 const COMING: Record<WorkspaceId, string> = {
-  'kich-ban': 'Màn hình viết kịch bản bằng API (chữ hiện dần, sửa qua trò chuyện, xuất .docx) làm ở giai đoạn 2.',
-  'tao-anh': 'Công cụ chuẩn hoá prompt làm ở giai đoạn 2; tạo ảnh bằng Gemini làm ở giai đoạn 3.',
-  code: 'Trợ lý code đầy đủ (hỏi lại bằng nút chọn, tạo file, xem trước, hoàn tác) làm ở giai đoạn 4.'
+  'kich-ban': 'Ô hỏi nhanh để thử model đã chọn cho Viết kịch bản.',
+  'tao-anh': 'Ô hỏi nhanh để thử model đã chọn cho Chuẩn hoá prompt.',
+  'thiet-ke': 'Ô hỏi nhanh để thử model đã chọn cho Phân tích ảnh, thiết kế.',
+  code: 'Ô hỏi nhanh để thử model đã chọn cho Trợ lý code.'
 }
 
 /** Chế độ API ở giai đoạn 1: ô hỏi nhanh để thử model đã chọn cho việc của tab này. */

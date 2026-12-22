@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import type { WorkspaceId } from '../../../../shared/prompts'
+import { parseAnalysis } from '../../../../shared/analysis'
 import { filesFromPaste } from '../../../../shared/codeAgent'
+import { useDesign } from '../../store/design'
+import { useWorkspace } from '../../store/workspace'
 import { codeApi, copyText, readClipboard } from '../../platform'
 import { useCodeUi } from '../../store/code'
 import { useInbox, type AddResult, type InboxItem } from '../../store/inbox'
 
-const FROM_LABEL: Record<WorkspaceId, string> = { 'kich-ban': 'Kịch bản', 'tao-anh': 'Tạo ảnh', code: 'Code' }
+const FROM_LABEL: Record<WorkspaceId, string> = { 'kich-ban': 'Kịch bản', 'tao-anh': 'Tạo ảnh', 'thiet-ke': 'Thiết kế', code: 'Code' }
 
 function timeLabel(ms: number): string {
   const d = new Date(ms)
@@ -49,6 +52,16 @@ function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [codeNote, setCodeNote] = useState('')
   const canCode = codeApi() !== null && item.from === 'code' && filesFromPaste(item.text).length > 0
+  const analysis = item.from === 'tao-anh' || item.from === 'thiet-ke' ? parseAnalysis(item.text) : null
+  const openAnalysis = (): void => {
+    if (!analysis) return
+    const mode = item.from === 'thiet-ke' ? 'thiet-ke' : 'anh'
+    const d = useDesign.getState()
+    d.addAnalysis({ ...analysis, model: '', mode, focus: '', thumb: '' })
+    if (mode === 'anh') d.setImageTab('analyze')
+    else d.setDesignTab('mau')
+    useWorkspace.getState().setMode(item.from, 'api')
+  }
   return (
     <li className="rounded-lg border border-line bg-surface p-3">
       <p className="text-[12px] font-semibold text-accent">
@@ -78,6 +91,11 @@ function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
         </button>
       ) : null}
       {codeNote ? <p className="mt-1 text-[12px] text-muted">{codeNote}</p> : null}
+      {analysis ? (
+        <button type="button" onClick={openAnalysis} className="mt-2 rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:border-accent">
+          Xem dạng phân tích
+        </button>
+      ) : null}
     </li>
   )
 }

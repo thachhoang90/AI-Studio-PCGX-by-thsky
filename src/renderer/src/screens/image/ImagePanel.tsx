@@ -68,6 +68,16 @@ export function ImagePanel(): React.JSX.Element {
     void refreshAi()
   }, [refreshAi])
 
+  // Ảnh tham chiếu gửi sang từ Phân tích ảnh hay Thiết kế.
+  const pending = useImageGen((x) => x.pendingRefs)
+  const setPending = useImageGen((x) => x.setPendingRefs)
+  useEffect(() => {
+    if (pending) {
+      setRefs(pending.slice(0, REF_IMAGES_MAX))
+      setPending(null)
+    }
+  }, [pending, setPending])
+
   const google = status?.connections.find((c) => c.id === 'google')
   const hasKey = Boolean(google?.hasKey)
   const extraModels = (google?.models ?? []).filter((m) => m.category === 'image' && !GEMINI_IMAGE_MODELS.includes(m.id)).map((m) => m.id)

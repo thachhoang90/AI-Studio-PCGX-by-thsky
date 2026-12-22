@@ -103,7 +103,7 @@ Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở C�
 
 Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu ở Cài đặt, và đã chọn model cho việc Viết code.
 
-1. Vào Trợ lý code (Ctrl+4). Màn hình mở sẵn ở chế độ API. Bấm Dự án mới, gõ "làm trang đăng ký tham dự hội thảo", Enter.
+1. Vào Trợ lý code (Ctrl+5). Màn hình mở sẵn ở chế độ API. Bấm Dự án mới, gõ "làm trang đăng ký tham dự hội thảo", Enter.
 2. AI hỏi lại 1 đến 3 câu, mỗi câu có nút chọn. Bấm chọn (nhiều câu thì chọn hết rồi bấm Gửi trả lời). AI viết kế hoạch: bấm Làm đi.
 3. Chờ AI viết file: dòng trạng thái ghi đang viết file nào. Xong thì khung Xem trước hiện trang, bấm thử các nút, ô trong trang.
 4. Gõ 3 lần sửa liên tiếp, ví dụ "đổi màu nền sang xanh nhạt", "thêm ô số điện thoại", "thêm nút in danh sách". Mỗi lần xem thẻ Thay đổi.
@@ -125,7 +125,7 @@ Bản web:
 App Windows 1.0.0:
 
 1. Cài bản mới đè lên bản cũ; khóa, Thư viện, dự án code vẫn còn.
-2. Mở mục Hướng dẫn (Ctrl+7), đọc qua; bấm Ctrl+1 đến Ctrl+7 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
+2. Mở mục Hướng dẫn (Ctrl+8), đọc qua; bấm Ctrl+1 đến Ctrl+8 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
 
 ## Bài thử bản 1.0.1
 
@@ -133,4 +133,15 @@ App Windows 1.0.0:
 2. Làm tương tự với Dự án code; mở Trợ lý code, các dự án vẫn còn.
 3. Đổi thư mục File xuất sang Desktop, rồi xuất một kịch bản .docx: hộp thoại Lưu mở sẵn ở Desktop.
 4. Bấm Dung lượng và dọn dẹp, bấm Ước tính dung lượng. Xem số liệu từng nhóm; các nhóm an toàn đã được chọn sẵn. Bấm Xóa mục đã chọn, đọc hộp xác nhận, bấm OK: dòng dưới báo dung lượng đã giải phóng; Thư viện và đăng nhập ChatGPT, Claude, Gemini vẫn còn.
+
+## Bài thử bản 1.0.2
+
+Cần khóa có model đọc được ảnh: GPT qua KingOfAPI, hoặc khóa Google (Gemini). Vào Cài đặt, Model cho từng việc, chọn model cho Phân tích ảnh, thiết kế.
+
+1. Tab Tạo ảnh, bật Dùng API, thẻ Phân tích ảnh. Kéo một ảnh vào, bấm Phân tích. Xem mô tả, bảng màu, chữ trong ảnh, prompt. Bấm Tạo ảnh từ prompt này (giữ ô Kèm ảnh gốc), tạo 2 ảnh, so với ảnh gốc.
+2. Đổi sang model kia (GPT hoặc Gemini) ở ô Model, phân tích lại cùng ảnh để so.
+3. Tab Thiết kế (Ctrl+4), thẻ Theo mẫu có sẵn: đưa một poster hay ảnh bìa anh thích, bấm Phân tích. Ở Bước 2 ghi chủ đề và chữ mới (mỗi dòng một khối), bấm Viết prompt tái hiện, rồi Tạo ảnh. Kiểm chữ tiếng Việt trong ảnh có đúng dấu không.
+4. Thẻ Gợi ý ý tưởng: chọn Ảnh bìa YouTube, gõ chủ đề, bấm Gợi ý ý tưởng. Bấm Tạo ảnh ở một ý tưởng.
+5. Chế độ Đăng nhập (tắt Dùng API) ở tab Tạo ảnh: chọn mẫu Phân tích ảnh để tái hiện, Chép vào khay nhớ, dán vào khung chat Gemini, tự đính ảnh, gửi. Chép câu trả lời, bấm Dán vào Hộp nhận, rồi bấm Xem dạng phân tích.
+6. Vào Thư viện, lọc Prompt: có kết quả phân tích, prompt tái hiện và các ý tưởng.
 

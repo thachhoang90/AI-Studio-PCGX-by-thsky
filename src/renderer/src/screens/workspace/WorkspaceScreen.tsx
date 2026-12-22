@@ -2,6 +2,7 @@ import type { Section } from '../../../../shared/sections'
 import type { WorkspaceId } from '../../../../shared/prompts'
 import { codeApi, hasApi } from '../../platform'
 import { CodeScreen } from '../code/CodeScreen'
+import { DesignScreen } from '../design/DesignScreen'
 import { useWorkspace } from '../../store/workspace'
 import { PromptToolScreen } from '../prompt/PromptToolScreen'
 import { ScriptApiScreen } from '../script/ScriptApiScreen'
@@ -69,6 +70,8 @@ export function WorkspaceScreen({ section, workspace }: { section: Section; work
             <ScriptApiScreen />
           ) : hasApi() && workspace === 'tao-anh' ? (
             <PromptToolScreen />
+          ) : hasApi() && workspace === 'thiet-ke' ? (
+            <DesignScreen />
           ) : workspace === 'code' && codeApi() ? (
             <CodeScreen />
           ) : (
