@@ -70,7 +70,7 @@ export class WebAiStore implements KeySource {
   }
 
   lockedMessage(): string | null {
-    return this.vaultState() === 'locked' ? 'Khóa API đang được khóa bằng mật khẩu. Vào Cài đặt khóa API, nhập mật khẩu để mở.' : null
+    return this.vaultState() === 'locked' ? 'Khóa API đang được khóa bằng mật khẩu. Vào Cài đặt, nhập mật khẩu để mở.' : null
   }
 
   connections(): Connection[] {

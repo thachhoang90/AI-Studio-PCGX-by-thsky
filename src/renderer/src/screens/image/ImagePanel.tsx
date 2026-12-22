@@ -135,7 +135,7 @@ export function ImagePanel(): React.JSX.Element {
         <p className="rounded-lg bg-amber-50 p-3 text-[13px] text-amber-900">
           Tạo ảnh cần khóa Google (Gemini) chính thức; KingOfAPI không có model tạo ảnh.{' '}
           <button type="button" onClick={() => setSection('cai-dat')} className="font-semibold text-accent hover:underline">
-            Vào Cài đặt khóa API
+            Vào Cài đặt
           </button>
         </p>
       ) : null}

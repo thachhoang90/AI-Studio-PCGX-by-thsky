@@ -232,6 +232,23 @@ export class CodeStore {
     })
   }
 
+  /** Xóa lịch sử Hoàn tác của một dự án (dọn dung lượng). File của dự án giữ nguyên. */
+  async clearUndo(id: string): Promise<void> {
+    await this.serial(id, async () => {
+      if (await this.readMeta(id)) await writeJsonAtomic(join(this.dir(id), META, 'hoan-tac.json'), [])
+    })
+  }
+
+  /** Đường dẫn file hoàn tác của các dự án, để ước tính dung lượng. */
+  async undoFiles(): Promise<string[]> {
+    return (await this.list()).map((p) => join(this.root, p.id, META, 'hoan-tac.json'))
+  }
+
+  /** Chờ các lần ghi đang chạy xong (trước khi chuyển thư mục). */
+  async idle(): Promise<void> {
+    await Promise.all([...this.queues.values()].map((q) => q.catch(() => undefined)))
+  }
+
   async undoCount(id: string): Promise<number> {
     return (await this.readUndo(id)).length
   }

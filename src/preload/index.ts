@@ -80,6 +80,14 @@ const api: AppApi = {
     saveChat: (id, turns) => ipcRenderer.invoke('code:saveChat', id, turns),
     reveal: (id) => ipcRenderer.invoke('code:reveal', id)
   },
+  storage: {
+    folders: () => ipcRenderer.invoke('storage:folders'),
+    pick: (kind) => ipcRenderer.invoke('storage:pick', kind),
+    apply: (kind, mode) => ipcRenderer.invoke('storage:apply', kind, mode),
+    open: (kind) => ipcRenderer.invoke('storage:open', kind),
+    scan: () => ipcRenderer.invoke('storage:scan'),
+    clean: (ids) => ipcRenderer.invoke('storage:clean', ids)
+  },
   files: {
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) =>
       ipcRenderer.invoke('file:saveAs', suggestedName, kind, bytes) as Promise<SaveFileResult>

@@ -174,11 +174,11 @@ export class AiClient {
   /** Kết nối, khóa và model sẽ dùng: model chọn riêng cho lần này, nếu không thì model của việc. */
   resolve(task: AiTask, connId?: string, model?: string): Target | string {
     const choice = connId && model ? { conn: connId, model } : this.store.getSettings().tasks[task]
-    if (!choice) return 'Việc này chưa chọn model. Vào Cài đặt khóa API để chọn.'
+    if (!choice) return 'Việc này chưa chọn model. Vào Cài đặt để chọn.'
     const conn = this.store.connection(choice.conn)
     if (!conn) return 'Không có kết nối này.'
     const key = this.store.getKey(choice.conn)
-    if (!key) return this.store.lockedMessage?.() ?? `Chưa có khóa ${conn.name}. Vào Cài đặt khóa API để nhập.`
+    if (!key) return this.store.lockedMessage?.() ?? `Chưa có khóa ${conn.name}. Vào Cài đặt để nhập.`
     if (!isModelName(choice.model)) return 'Tên model không hợp lệ.'
     return { conn, key, model: choice.model }
   }
@@ -318,7 +318,7 @@ export class AiClient {
   async generateImages(model: string, prompt: string, aspect: ImageAspect, count: number, refs: readonly AskImage[]): Promise<GeneratedImage[]> {
     const conn = this.store.connection('google')
     const key = this.store.getKey('google')
-    if (!conn || !key) return [{ ok: false, error: this.store.lockedMessage?.() ?? 'Tạo ảnh cần khóa Google (Gemini) chính thức. Vào Cài đặt khóa API để nhập.' }]
+    if (!conn || !key) return [{ ok: false, error: this.store.lockedMessage?.() ?? 'Tạo ảnh cần khóa Google (Gemini) chính thức. Vào Cài đặt để nhập.' }]
     const n = Math.max(1, Math.min(IMAGE_COUNT_MAX, Math.round(count)))
     const one = async (): Promise<GeneratedImage> => {
       let sent = await this.send(conn, buildGeminiImageRequest(conn.baseUrl, key, model, prompt, aspect, refs), TIMEOUT_IMAGE_MS)

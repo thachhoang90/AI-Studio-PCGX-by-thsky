@@ -20,6 +20,8 @@ import { APP_NAME } from '../../../shared/appInfo'
 import { cleanPrice } from '../../../shared/cost'
 import { isGeminiImageModel, isImageAspect } from '../../../shared/imageGen'
 import type { LibraryItem } from '../../../shared/library'
+import type { CleanGroup, CleanGroupId, StorageReport } from '../../../shared/storage'
+import { idbDel, idbGet, idbKeys, idbSet } from './idb'
 import type { AppApi } from '../../../preload/api'
 import { PASSPHRASE_MIN } from './vault'
 import { WebAiStore } from './webAiStore'
@@ -73,7 +75,7 @@ const fetcher: Fetcher = async (url, init) => {
     res = await fetch(routeUrl(url, getCorsProxy()), { method: init.method, headers, body: init.body, signal: init.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
   } catch (err) {
     if (init.signal.aborted) throw err
-    throw new Error('Trình duyệt không gửi được: mất mạng, hoặc bên kia không cho gọi từ trang web (CORS). Với bên trung gian, đặt địa chỉ chuyển tiếp ở Cài đặt khóa API.')
+    throw new Error('Trình duyệt không gửi được: mất mạng, hoặc bên kia không cho gọi từ trang web (CORS). Với bên trung gian, đặt địa chỉ chuyển tiếp ở Cài đặt.')
   }
   return {
     status: res.status,
@@ -414,6 +416,68 @@ export function createWebApi(): AppApi {
       }
     },
     code: webCodeApi,
+    storage: {
+      scan: async (): Promise<StorageReport> => {
+        await ready()
+        const snap = library.snapshot()
+        const referenced = new Set(snap.items.filter((i) => i.file).map((i) => `img:${i.file}`))
+        let orphanBytes = 0
+        let orphanCount = 0
+        for (const k of await idbKeys('img:')) {
+          if (referenced.has(k)) continue
+          orphanCount++
+          orphanBytes += ((await idbGet<Blob>(k))?.size ?? 0)
+        }
+        let undoBytes = 0
+        const projects = await webCodeApi.list()
+        for (const p of projects) undoBytes += JSON.stringify((await idbGet(`code:${p.id}:undo`)) ?? []).length * 2
+        const loose = snap.items.filter((i) => i.kind === 'image' && !i.project)
+        let looseBytes = 0
+        for (const i of loose) looseBytes += ((await idbGet<Blob>(`img:${i.file}`))?.size ?? 0)
+        const groups: CleanGroup[] = [
+          { id: 'orphan-images', label: 'Ảnh thừa', detail: 'Ảnh trong bộ nhớ trình duyệt mà không còn mục nào trong Thư viện dùng tới.', bytes: orphanBytes, count: orphanCount, risky: false },
+          {
+            id: 'code-undo',
+            label: 'Lịch sử Hoàn tác của dự án code',
+            detail: 'Bản cũ của file để bấm Hoàn tác. Xóa thì không Hoàn tác được các lần sửa trước; file hiện tại giữ nguyên.',
+            bytes: undoBytes,
+            count: projects.length,
+            risky: true
+          },
+          {
+            id: 'loose-images',
+            label: 'Ảnh trong Thư viện chưa thuộc dự án nào',
+            detail: 'Đây là ảnh anh đã tạo. Xóa là mất hẳn khỏi Thư viện. Chỉ chọn khi chắc không cần.',
+            bytes: looseBytes,
+            count: loose.length,
+            risky: true
+          }
+        ]
+        const est = navigator.storage?.estimate ? await navigator.storage.estimate() : {}
+        return { groups, usage: [{ label: 'Bản web đang dùng trong trình duyệt này', bytes: est.usage ?? 0 }], ...(est.quota ? { quota: est.quota } : {}) }
+      },
+      clean: async (ids: CleanGroupId[]) => {
+        await ready()
+        const before = await (window.api as AppApi).storage.scan()
+        const size = new Map((before?.groups ?? []).map((g) => [g.id, g.bytes]))
+        let freed = 0
+        if (ids.includes('orphan-images')) {
+          const referenced = new Set(library.snapshot().items.filter((i) => i.file).map((i) => `img:${i.file}`))
+          for (const k of await idbKeys('img:')) if (!referenced.has(k)) await idbDel(k)
+          freed += size.get('orphan-images') ?? 0
+        }
+        if (ids.includes('code-undo')) {
+          for (const p of await webCodeApi.list()) await idbSet(`code:${p.id}:undo`, [])
+          freed += size.get('code-undo') ?? 0
+        }
+        if (ids.includes('loose-images')) {
+          const loose = library.snapshot().items.filter((i) => i.kind === 'image' && !i.project).map((i) => i.id)
+          if (loose.length) await library.remove(loose)
+          freed += size.get('loose-images') ?? 0
+        }
+        return { ok: true as const, freed, errors: [] }
+      }
+    },
     files: {
       saveAs: async (name, kind, bytes) => {
         const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', zip: 'application/zip' }

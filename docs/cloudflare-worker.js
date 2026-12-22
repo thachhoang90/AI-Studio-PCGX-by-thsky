@@ -1,7 +1,7 @@
 // Địa chỉ chuyển tiếp cho AI Studio PCGX bản web (không bắt buộc).
 // Dùng khi bên trung gian (ví dụ KingOfAPI) không cho trình duyệt gọi thẳng từ trang web (lỗi CORS).
 // Cách dựng: tạo Worker miễn phí ở dash.cloudflare.com, dán toàn bộ file này, sửa hai dòng ORIGIN và ALLOW nếu cần, bấm Deploy,
-// rồi dán địa chỉ https://....workers.dev vào Cài đặt khóa API, mục Địa chỉ chuyển tiếp của bản web.
+// rồi dán địa chỉ https://....workers.dev vào Cài đặt, mục Địa chỉ chuyển tiếp của bản web.
 // Worker không lưu khóa; khóa đi qua Worker của chính anh tới bên trung gian.
 
 const ORIGIN = 'https://thachhoang90.github.io' // trang bản web được phép dùng Worker này

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { KINGOFAPI_ID, KINGOFAPI_URLS, type RelayCompat } from '../../../../shared/ai'
-import { hasApi, isWeb } from '../../platform'
+import { hasApi, isDesktop, isWeb } from '../../platform'
 import { useAi } from '../../store/ai'
 import { ConnectionCard } from './ConnectionCard'
 import { TaskModels } from './TaskModels'
 import { WebCorsProxy, WebVault } from './WebVault'
+import { CleanupSettings, FolderSettings } from './StorageSettings'
 
 function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>; hasKingOfApi: boolean }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -90,7 +91,7 @@ export function SettingsScreen(): React.JSX.Element {
   if (!hasApi()) {
     return (
       <section className="mx-auto max-w-3xl px-6 py-6">
-        <h1 className="text-[17px] font-bold">Cài đặt khóa API</h1>
+        <h1 className="text-[17px] font-bold">Cài đặt</h1>
         <p className="mt-3 rounded-xl border border-line bg-surface p-4 text-[13px] leading-relaxed">
           Bản web chưa lưu khóa API. Cách giữ khóa an toàn trên bản web làm ở giai đoạn 5. Hiện anh nhập khóa trong app Windows.
         </p>
@@ -106,13 +107,24 @@ export function SettingsScreen(): React.JSX.Element {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6">
       <header>
-        <h1 className="text-[17px] font-bold">Cài đặt khóa API</h1>
+        <h1 className="text-[17px] font-bold">Cài đặt</h1>
         <p className="mt-1 text-[13px] leading-relaxed text-muted">
           {isWeb()
             ? 'Bản web: khóa được mã hóa bằng mật khẩu két của anh và lưu trong trình duyệt này, không gửi về đâu ngoài bên cung cấp API. Chỉ dùng bản web trên máy của anh.'
             : 'Khóa được mã hóa bằng tài khoản Windows của anh và chỉ dùng để gửi yêu cầu từ máy này.'}{' '}
           App không hiện lại khóa, chỉ hiện 4 ký tự cuối. Thử kết nối chỉ tải danh sách model, không tốn tiền.
         </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
+          {[
+            ['khoa-api', 'Khóa API'],
+            ...(isDesktop() ? [['thu-muc-luu', 'Thư mục lưu']] : []),
+            ['don-dung-luong', 'Dung lượng và dọn dẹp']
+          ].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => document.getElementById(id!)?.scrollIntoView({ behavior: 'smooth' })} className="rounded-full border border-line bg-surface px-3 py-1 font-semibold hover:border-accent">
+              {label}
+            </button>
+          ))}
+        </div>
         {!status.canEncrypt && !isWeb() ? (
           <p className="mt-2 text-[13px] font-semibold text-danger">Máy này chưa mã hóa được khóa nên app không lưu khóa.</p>
         ) : null}
@@ -120,8 +132,8 @@ export function SettingsScreen(): React.JSX.Element {
 
       <WebVault onChanged={refresh} />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[14px] font-semibold">Bên trung gian</h2>
+      <section id="khoa-api" className="flex scroll-mt-4 flex-col gap-3">
+        <h2 className="text-[14px] font-semibold">Khóa API: bên trung gian</h2>
         {relays.map((c) => (
           <ConnectionCard key={c.id} conn={c} canEncrypt={status.canEncrypt} onChanged={refresh} />
         ))}
@@ -129,7 +141,7 @@ export function SettingsScreen(): React.JSX.Element {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-[14px] font-semibold">Khóa chính thức của hãng</h2>
+        <h2 className="text-[14px] font-semibold">Khóa API: khóa chính thức của hãng</h2>
         {official.map((c) => (
           <ConnectionCard key={c.id} conn={c} canEncrypt={status.canEncrypt} onChanged={refresh} />
         ))}
@@ -141,6 +153,10 @@ export function SettingsScreen(): React.JSX.Element {
       </section>
 
       <WebCorsProxy />
+
+      <FolderSettings />
+
+      <CleanupSettings />
     </div>
   )
 }

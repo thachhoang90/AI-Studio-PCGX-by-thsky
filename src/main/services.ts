@@ -4,6 +4,7 @@ import { AiClient, type Fetcher } from '../shared/aiClient'
 import { AiStore, type Cipher } from './aiStore'
 import { Ledger } from './ledger'
 import { LibraryStore } from './library'
+import { folderOf } from './storagePaths'
 
 // Các phần lưu trữ và gửi API của tiến trình chính, tạo một lần khi cần đến.
 
@@ -53,7 +54,7 @@ export async function services(): Promise<Services> {
     const dir = app.getPath('userData')
     const store = new AiStore(join(dir, 'khoa-api.json'), cipher)
     const ledger = new Ledger(join(dir, 'chi-phi.json'))
-    const library = new LibraryStore(join(dir, 'thu-vien'))
+    const library = new LibraryStore(folderOf('library'))
     const client = new AiClient(store, fetcher, Date.now, {
       onUsage: (e) => ledger.record(e),
       onPrices: (conn, prices) => void ledger.setAutoPrices(conn, prices)
@@ -62,6 +63,14 @@ export async function services(): Promise<Services> {
   }
   await Promise.all([made.store.load(), made.ledger.load(), made.library.load()])
   return made
+}
+
+/** Đổi thư mục Thư viện: chờ ghi xong, rồi mở Thư viện ở thư mục mới. */
+export async function switchLibrary(dir: string): Promise<void> {
+  const s = await services()
+  await s.library.idle()
+  s.library = new LibraryStore(dir)
+  await s.library.load()
 }
 
 /** Ghi nốt sổ chi phí trước khi tắt app. */

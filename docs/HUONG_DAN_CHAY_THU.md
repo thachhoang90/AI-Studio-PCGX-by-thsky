@@ -60,7 +60,7 @@ Kho công khai nên ai cũng mở được trang, nhưng khóa và dữ liệu c
 
 ## Bài thử giai đoạn 1
 
-1. Mở app, vào Cài đặt khóa API. Ở thẻ KingOfAPI, dán khóa, bấm Lưu và thử: dòng chữ xanh ghi "Kết nối được. Có ... model".
+1. Mở app, vào Cài đặt. Ở thẻ KingOfAPI, dán khóa, bấm Lưu và thử: dòng chữ xanh ghi "Kết nối được. Có ... model".
 2. Dán một khóa sai (ví dụ thêm vài chữ vào cuối), bấm Lưu và thử: dòng chữ đỏ báo khóa không đúng. Dán lại khóa đúng.
 3. Kéo xuống mục Model cho từng việc: cả 3 việc đã có model gợi ý (claude-sonnet-5-5 nếu KingOfAPI có).
 4. Vào Viết kịch bản: công tắc Dùng API đang tắt, giữa màn hình là trang chat Claude. Đăng nhập Claude một lần.
@@ -87,7 +87,7 @@ Cần khóa KingOfAPI đã lưu và bấm Thử kết nối ở Cài đặt (xem
 
 ## Bài thử giai đoạn 3
 
-Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở Cài đặt khóa API, thẻ Google (Gemini), bấm Lưu và thử.
+Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở Cài đặt, thẻ Google (Gemini), bấm Lưu và thử.
 
 1. Vào Dự án, tạo dự án "Thử giai đoạn 3": dự án hiện nhãn Đang làm, thanh bên trái ghi tên dự án.
 2. Vào Tạo ảnh, bật Dùng API. Chuẩn hoá một mô tả, bấm Tạo ảnh từ prompt này, chọn 2 ảnh, khổ 16:9, bấm Tạo 2 ảnh: sau 10 đến 60 giây hiện 2 ảnh.
@@ -101,7 +101,7 @@ Cần khóa Google (Gemini) từ https://aistudio.google.com/apikey, lưu ở C�
 
 ## Bài thử giai đoạn 4
 
-Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu ở Cài đặt khóa API, và đã chọn model cho việc Viết code.
+Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu ở Cài đặt, và đã chọn model cho việc Viết code.
 
 1. Vào Trợ lý code (Ctrl+4). Màn hình mở sẵn ở chế độ API. Bấm Dự án mới, gõ "làm trang đăng ký tham dự hội thảo", Enter.
 2. AI hỏi lại 1 đến 3 câu, mỗi câu có nút chọn. Bấm chọn (nhiều câu thì chọn hết rồi bấm Gửi trả lời). AI viết kế hoạch: bấm Làm đi.
@@ -116,7 +116,7 @@ Cần khóa KingOfAPI (hoặc khóa OpenAI, Anthropic chính thức) đã lưu �
 
 Bản web:
 
-1. Mở bản web bằng Chrome hoặc Edge. Vào Cài đặt khóa API, đặt mật khẩu két (ít nhất 8 ký tự), nhập khóa KingOfAPI, bấm Lưu và thử.
+1. Mở bản web bằng Chrome hoặc Edge. Vào Cài đặt, đặt mật khẩu két (ít nhất 8 ký tự), nhập khóa KingOfAPI, bấm Lưu và thử.
 2. Nếu Thử kết nối báo trình duyệt không gửi được (CORS): làm theo mục Hướng dẫn, phần Bản web, để dựng địa chỉ chuyển tiếp từ file docs/cloudflare-worker.js, dán vào ô Địa chỉ chuyển tiếp ở cuối trang Cài đặt, thử lại. Khóa Google (Gemini) gọi thẳng được.
 3. Tải lại trang: đầu trang hiện dòng Khóa API đang khóa. Bấm Mở két, nhập mật khẩu.
 4. Làm một việc trọn vẹn: viết kịch bản rồi Xuất .docx; chuẩn hoá prompt; tạo 2 ảnh rồi Lưu về máy; Trợ lý code làm một trang nhỏ rồi Tải .zip.
@@ -126,4 +126,11 @@ App Windows 1.0.0:
 
 1. Cài bản mới đè lên bản cũ; khóa, Thư viện, dự án code vẫn còn.
 2. Mở mục Hướng dẫn (Ctrl+7), đọc qua; bấm Ctrl+1 đến Ctrl+7 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
+
+## Bài thử bản 1.0.1
+
+1. Vào Cài đặt, bấm Thư mục lưu ở đầu trang. Ở dòng Thư viện bấm Đổi thư mục, chọn một thư mục trống (ví dụ D:\AI Studio). Bấm Chuyển dữ liệu cũ sang đây. Vào Thư viện: ảnh, kịch bản vẫn đủ. Bấm Mở ở dòng Thư viện để thấy file trên ổ mới.
+2. Làm tương tự với Dự án code; mở Trợ lý code, các dự án vẫn còn.
+3. Đổi thư mục File xuất sang Desktop, rồi xuất một kịch bản .docx: hộp thoại Lưu mở sẵn ở Desktop.
+4. Bấm Dung lượng và dọn dẹp, bấm Ước tính dung lượng. Xem số liệu từng nhóm; các nhóm an toàn đã được chọn sẵn. Bấm Xóa mục đã chọn, đọc hộp xác nhận, bấm OK: dòng dưới báo dung lượng đã giải phóng; Thư viện và đăng nhập ChatGPT, Claude, Gemini vẫn còn.
 

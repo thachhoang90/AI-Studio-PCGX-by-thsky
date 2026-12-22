@@ -96,5 +96,15 @@ Bài thử: xem mục Bài thử giai đoạn 4 trong docs/HUONG_DAN_CHAY_THU.md
 
 Bài thử: xem mục Bài thử giai đoạn 5 trong docs/HUONG_DAN_CHAY_THU.md.
 
+## 22/12/2026, bản 1.0.1: thư mục lưu và dọn dung lượng
+
+Theo yêu cầu của Mr. Thach trước khi cài:
+
+- Cài đặt (đổi tên từ Cài đặt khóa API) có mục Thư mục lưu: chọn thư mục cho Thư viện (ảnh, kịch bản, prompt, Hộp nhận, danh sách dự án), Dự án code, và nơi hộp thoại Lưu mở sẵn khi xuất file. Đổi thư mục thì app hỏi: chuyển dữ liệu cũ sang, hoặc bắt đầu trống và giữ dữ liệu cũ tại chỗ; thư mục mới đã có dữ liệu của app thì dùng luôn dữ liệu đó. Chọn thư mục đang có file khác thì app tạo thư mục con riêng. Chuyển thì chép đủ rồi mới xóa ở chỗ cũ.
+- Khóa API, sổ chi phí và thiết lập ở lại thư mục dữ liệu của app (khóa mã hóa gắn với tài khoản Windows). File cấu hình thư mục: vi-tri-luu.json trong thư mục đó.
+- Mục Dung lượng và dọn dẹp: bấm Ước tính dung lượng để xem dung lượng Thư viện, dự án code, dữ liệu chung của app, và các nhóm có thể xóa: bộ đệm của app, bộ đệm trang chat đăng nhập (không mất đăng nhập), tệp tạm còn sót, ảnh thừa (không mục nào trong Thư viện dùng), được chọn sẵn; dữ liệu đăng nhập trang chat (xóa là đăng xuất), lịch sử Hoàn tác của dự án code, ảnh chưa thuộc dự án nào, không chọn sẵn và ghi cảnh báo đỏ. Bấm Xóa mục đã chọn có hộp xác nhận liệt kê từng nhóm.
+- Bản web: phần dọn dẹp hiện dung lượng trang đang dùng trên hạn mức của trình duyệt, ảnh thừa, lịch sử Hoàn tác, ảnh chưa thuộc dự án.
+- `npm run check` đạt: 86 bài thử tự động. Đã chạy app thật: quét thấy đúng tệp tạm và ảnh thừa cài sẵn, xóa xong hai thứ đó mất, ảnh trong Thư viện còn nguyên. Hộp thoại chọn thư mục của Windows không chạy được trên máy làm việc của Claude; phần chép và chuyển dữ liệu đã thử bằng bài thử tự động.
+
 ## Để sau
 

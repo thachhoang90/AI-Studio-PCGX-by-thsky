@@ -6,6 +6,7 @@ import { cleanPrice, type LedgerEntry, type PriceTable } from '../shared/cost'
 import { IMAGE_PROMPT_MAX, REF_IMAGES_MAX, isGeminiImageModel, isImageAspect } from '../shared/imageGen'
 import { isLibraryKind, type LibraryItem, type LibraryState, type Project } from '../shared/library'
 import { services } from './services'
+import { folderOf } from './storagePaths'
 
 // Thư viện, dự án, tạo ảnh và sổ chi phí (giai đoạn 3).
 
@@ -129,7 +130,7 @@ export function registerLibraryIpc(isTrusted: (event: IpcMainInvokeEvent) => boo
     const base = item.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'anh'
     const r = await dialog.showSaveDialog(win, {
       title: 'Lưu ảnh',
-      defaultPath: join(app.getPath('pictures'), `${base}${ext}`),
+      defaultPath: join(folderOf('exports'), `${base}${ext}`),
       filters: [{ name: 'Ảnh', extensions: [ext.slice(1)] }]
     })
     if (r.canceled || !r.filePath) return { ok: false, error: '' }

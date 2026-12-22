@@ -1,13 +1,16 @@
-import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { cleanTurns, isProjectId, type CodeChange } from '../shared/codeProject'
 import { CodeStore } from './codeStore'
+import { folderOf } from './storagePaths'
 
 // Trợ lý code: các lệnh đọc, ghi file trong thư mục dự án (giai đoạn 4). Không có lệnh chạy chương trình.
 
 let store: CodeStore | null = null
-function codeStore(): CodeStore {
-  if (!store) store = new CodeStore(join(app.getPath('documents'), 'AI Studio PCGX', 'Code'))
+/** Nơi lưu dự án code theo thư mục anh chọn trong Cài đặt. */
+export function codeStore(): CodeStore {
+  const root = folderOf('code')
+  if (!store || store.root !== root) store = new CodeStore(root)
   return store
 }
 

@@ -36,7 +36,7 @@ export function ModelPicker({
       <span className="text-[12px] text-danger">
         Chưa có khóa API dùng được.{' '}
         <button type="button" onClick={() => setSection('cai-dat')} className="font-semibold text-accent hover:underline">
-          Vào Cài đặt khóa API
+          Vào Cài đặt
         </button>
       </span>
     )

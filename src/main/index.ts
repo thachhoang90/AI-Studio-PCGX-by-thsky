@@ -7,6 +7,7 @@ import { MAX_PASTE_LENGTH } from '../shared/inbox'
 import { registerAiIpc } from './aiIpc'
 import { registerLibraryIpc } from './libraryIpc'
 import { registerCodeIpc } from './codeIpc'
+import { exportsDir, registerStorageIpc } from './storageIpc'
 import { flushServices } from './services'
 import { ChatViews } from './chatViews'
 
@@ -111,6 +112,7 @@ ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.r
 registerAiIpc(fromMainWindow)
 registerLibraryIpc(fromMainWindow, () => mainWindow)
 registerCodeIpc(fromMainWindow)
+registerStorageIpc(fromMainWindow, () => mainWindow, () => chatViews?.reloadAll())
 
 // Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.
 const SAVE_FILTERS = {
@@ -127,7 +129,7 @@ ipcMain.handle('file:saveAs', async (event, name: unknown, kind: unknown, bytes:
   const base = typeof name === 'string' ? name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : ''
   const result = await dialog.showSaveDialog(mainWindow, {
     title: 'Lưu file',
-    defaultPath: join(app.getPath('documents'), `${base || 'kich-ban'}.${kind}`),
+    defaultPath: join(exportsDir(), `${base || 'kich-ban'}.${kind}`),
     filters: [{ ...SAVE_FILTERS[kind], extensions: [...SAVE_FILTERS[kind].extensions] }]
   })
   if (result.canceled || !result.filePath) return { ok: false, canceled: true }

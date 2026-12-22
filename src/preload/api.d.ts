@@ -7,6 +7,7 @@ import type { LibraryItem, LibraryState, Project, TextItemInput } from '../share
 import type { AskImage } from '../shared/ai'
 
 import type { CodeApi } from '../shared/codeProject'
+import type { CleanGroupId, CleanResult, FolderInfo, FolderKind, FolderPick, MoveMode, StorageReport } from '../shared/storage'
 
 export type Ack = { ok: true } | { ok: false; error: string }
 export type GenerateResult = { ok: true; items: LibraryItem[]; errors: string[] } | { ok: false; error: string }
@@ -89,6 +90,15 @@ export interface AppApi {
     clear: () => Promise<Ack>
   }
   code: CodeApi
+  /** Thư mục lưu (chỉ app Windows) và dọn dung lượng (cả hai bản). */
+  storage: {
+    folders?: () => Promise<FolderInfo[]>
+    pick?: (kind: FolderKind) => Promise<FolderPick>
+    apply?: (kind: FolderKind, mode: MoveMode) => Promise<{ ok: true; moved: string } | { ok: false; error: string }>
+    open?: (kind: FolderKind) => Promise<boolean>
+    scan: () => Promise<StorageReport | null>
+    clean: (ids: CleanGroupId[]) => Promise<CleanResult>
+  }
   files: {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>

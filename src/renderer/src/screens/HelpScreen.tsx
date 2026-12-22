@@ -13,7 +13,7 @@ export function HelpScreen(): React.JSX.Element {
       <section className={box}>
         <h2 className={h2}>Bắt đầu trong 3 bước</h2>
         <ol className={`${p} list-decimal pl-5`}>
-          <li>Vào Cài đặt khóa API. Dán khóa KingOfAPI ở thẻ KingOfAPI, bấm Lưu và thử. Muốn tạo ảnh thì dán thêm khóa Google (Gemini) lấy ở aistudio.google.com.</li>
+          <li>Vào Cài đặt. Dán khóa KingOfAPI ở thẻ KingOfAPI, bấm Lưu và thử. Muốn tạo ảnh thì dán thêm khóa Google (Gemini) lấy ở aistudio.google.com.</li>
           <li>Ở cuối trang Cài đặt, chọn model cho từng việc: Viết kịch bản, Chuẩn hoá prompt ảnh, Viết code.</li>
           <li>Mở một tab, bật công tắc Dùng API ở góc phải trên để dùng khóa; tắt công tắc để chat bằng tài khoản ChatGPT, Claude, Gemini sẵn có.</li>
         </ol>
@@ -33,6 +33,7 @@ export function HelpScreen(): React.JSX.Element {
           <li>Không dán khóa API vào khung chat, vào code hay gửi cho ai. App chỉ hiện 4 ký tự cuối của khóa.</li>
           <li>Bên trung gian như KingOfAPI đi qua máy chủ của họ: không gửi dữ liệu cá nhân, tài liệu nội bộ hay nội dung chưa công bố qua đó. Ô chọn model có nhắc khi đang dùng bên trung gian.</li>
           <li>Đặt trần chi tiêu ở trang của bên cung cấp, và xem thẻ Chi phí trong Thư viện thường xuyên.</li>
+          <li>Muốn lưu Thư viện hay dự án code sang ổ khác, vào Cài đặt, mục Thư mục lưu. Máy đầy thì dùng mục Dung lượng và dọn dẹp ngay dưới đó; các nhóm ghi chữ đỏ là thứ không lấy lại được.</li>
         </ul>
       </section>
 
@@ -43,7 +44,7 @@ export function HelpScreen(): React.JSX.Element {
           máy và trình duyệt của anh.
         </p>
         <ul className={`${p} list-disc pl-5`}>
-          <li>Lần đầu, vào Cài đặt khóa API, đặt mật khẩu két rồi mới nhập khóa. Mỗi lần mở lại trang, nhập mật khẩu két để mở khóa. Quên mật khẩu thì xóa két và nhập lại khóa.</li>
+          <li>Lần đầu, vào Cài đặt, đặt mật khẩu két rồi mới nhập khóa. Mỗi lần mở lại trang, nhập mật khẩu két để mở khóa. Quên mật khẩu thì xóa két và nhập lại khóa.</li>
           <li>Chế độ Đăng nhập trên web mở trang chat ở thẻ mới, vì trình duyệt không cho nhúng ChatGPT, Claude, Gemini vào trang.</li>
           <li>Khóa chính thức OpenAI, Anthropic, Google gọi thẳng được từ trình duyệt. Bên trung gian nào báo lỗi CORS khi Thử kết nối thì cần một địa chỉ chuyển tiếp: tạo Worker miễn phí ở Cloudflare bằng file docs/cloudflare-worker.js trong kho mã, rồi dán địa chỉ Worker vào mục Địa chỉ chuyển tiếp ở cuối trang Cài đặt.</li>
           <li>Xóa dữ liệu duyệt web của trang là mất két, Thư viện và dự án code trên trình duyệt đó. Tải .zip các dự án code quan trọng về máy.</li>

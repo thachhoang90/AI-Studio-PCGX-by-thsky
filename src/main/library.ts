@@ -28,6 +28,16 @@ export class LibraryStore {
     private readonly now: () => number = Date.now
   ) {}
 
+  /** Thư mục chứa thu-vien.json và thư mục ảnh. */
+  get root(): string {
+    return this.dir
+  }
+
+  /** Chờ các lần ghi đang chạy xong (trước khi chuyển thư mục). */
+  idle(): Promise<void> {
+    return this.queue.catch(() => undefined)
+  }
+
   get imageDir(): string {
     return join(this.dir, 'anh')
   }

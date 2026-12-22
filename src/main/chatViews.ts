@@ -143,6 +143,11 @@ export class ChatViews {
     }
   }
 
+  /** Tải lại các trang chat đang mở (sau khi xóa dữ liệu đăng nhập). */
+  reloadAll(): void {
+    for (const view of this.views.values()) if (view.webContents.getURL()) view.webContents.reload()
+  }
+
   states(): ChatViewState[] {
     return VENDORS.filter((v) => this.views.has(v.id)).map((v) => this.stateOf(v.id))
   }

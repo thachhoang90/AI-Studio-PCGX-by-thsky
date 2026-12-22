@@ -51,8 +51,8 @@ export function TaskModels({ status, onChanged }: { status: AiStatus; onChanged:
         )
       })}
       <p className="text-[12px] leading-relaxed text-muted">
-        Lần đầu tải danh sách, app gợi ý claude-sonnet-5-5 nếu có. Anh có thể thử GPT (gpt-6.1-sol) bằng ô Hỏi nhanh ở mỗi tab rồi chọn lại.
-        Tạo ảnh dùng Gemini, làm ở giai đoạn 3.
+        Lần đầu tải danh sách, app gợi ý claude-sonnet-5-5 nếu có. Muốn so với GPT (gpt-6.1-sol), anh đổi ở ô Model ngay trên từng màn hình rồi bấm Đặt làm mặc định.
+        Tạo ảnh dùng khóa Google (Gemini) chính thức.
       </p>
       {AI_TASKS.some((t) => status.tasks[t.id]?.conn.startsWith('relay-')) ? (
         <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-900">
