@@ -30,3 +30,49 @@ export async function scriptToDocx(text: string): Promise<Uint8Array> {
   const blob = await Packer.toBlob(doc)
   return new Uint8Array(await blob.arrayBuffer())
 }
+
+/** Xuất tiểu thuyết (bản 1.2.2): # tên truyện, ## từng chương, mỗi dòng văn là một đoạn thụt đầu dòng; dòng thoại giữ nguyên dấu gạch. */
+export async function novelToDocx(markdown: string): Promise<Uint8Array> {
+  const children: Paragraph[] = []
+  let first = true
+  for (const raw of markdown.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    if (line.startsWith('## ')) {
+      children.push(
+        new Paragraph({
+          children: [new TextRun({ text: line.slice(3) })],
+          heading: HeadingLevel.HEADING_1,
+          spacing: { before: 360, after: 200 },
+          pageBreakBefore: !first
+        })
+      )
+      first = false
+    } else if (line.startsWith('# ')) {
+      children.push(
+        new Paragraph({
+          children: [new TextRun({ text: line.slice(2) })],
+          heading: HeadingLevel.TITLE,
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 480 }
+        })
+      )
+    } else {
+      children.push(
+        new Paragraph({
+          children: [new TextRun({ text: line.replace(/\*\*|__/g, '') })],
+          indent: { firstLine: 567 },
+          spacing: { after: 120, line: 360 },
+          alignment: AlignmentType.JUSTIFIED
+        })
+      )
+    }
+  }
+  const doc = new Document({
+    creator: 'AI Studio PCGX',
+    styles: { default: { document: { run: { font: 'Times New Roman', size: 26 } } } },
+    sections: [{ children }]
+  })
+  const blob = await Packer.toBlob(doc)
+  return new Uint8Array(await blob.arrayBuffer())
+}

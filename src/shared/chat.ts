@@ -1,7 +1,7 @@
-// Chat đăng nhập: trang chat chính chủ của ChatGPT, Claude, Gemini nhúng trong app.
+// Chat đăng nhập: trang chat chính chủ của ChatGPT, Claude, Gemini, Grok nhúng trong app.
 // Lấy từ AI Cartoon maker. Dùng chung cho tiến trình chính và giao diện, không phụ thuộc Electron.
 
-export type VendorId = 'chatgpt' | 'claude' | 'gemini'
+export type VendorId = 'chatgpt' | 'claude' | 'gemini' | 'grok'
 
 export interface Vendor {
   id: VendorId
@@ -34,6 +34,14 @@ export const VENDORS: readonly Vendor[] = [
     homeUrl: 'https://gemini.google.com/app',
     partition: 'persist:chat-gemini',
     siteDomains: ['gemini.google.com']
+  },
+  {
+    // Bản 1.2.2: Grok (anh có tài khoản SuperGrok). Đăng nhập qua tài khoản xAI hoặc X.
+    id: 'grok',
+    name: 'Grok',
+    homeUrl: 'https://grok.com/',
+    partition: 'persist:chat-grok',
+    siteDomains: ['grok.com', 'x.ai', 'x.com', 'twitter.com']
   }
 ]
 

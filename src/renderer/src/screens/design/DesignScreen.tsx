@@ -10,6 +10,8 @@ import { useImageGen, type RefImage } from '../../store/imageGen'
 import { usePromptTool } from '../../store/promptTool'
 import { ImagePanel } from '../image/ImagePanel'
 import { AnalyzePanel } from './AnalyzePanel'
+import { FontPanel, FontSwitch } from './FontPanel'
+import { useFontRule } from '../../store/fonts'
 
 const label = 'text-[12px] font-semibold text-muted'
 const field = 'mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[13px] font-normal text-ink placeholder:text-muted/70'
@@ -32,7 +34,12 @@ function useSendToImage(): (prompt: string, refs: RefImage[], aspect?: string) =
 
 function useRun(): {
   busy: { handle: StreamHandle; chars: number } | null
-  run: (system: string, text: string, images: RefImage[], choice: TaskChoice | null) => Promise<{ ok: true; text: string; model: string; truncated: boolean } | { ok: false; error: string } | null>
+  run: (
+    system: string,
+    text: string,
+    images: RefImage[],
+    choice: TaskChoice | null
+  ) => Promise<{ ok: true; text: string; model: string; truncated: boolean } | { ok: false; error: string } | null>
 } {
   const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
   const busyRef = useRef(busy)
@@ -69,10 +76,11 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
   const [error, setError] = useState('')
 
   const ref: RefImage[] = original ? [{ image: original, preview: a.thumb, label: 'Mẫu thiết kế' }] : []
+  const rule = useFontRule()
 
   const go = async (): Promise<void> => {
     setError('')
-    const r = await run(REMAKE_SYSTEM, buildRemakeRequest(a, input), ref, choice)
+    const r = await run(REMAKE_SYSTEM, buildRemakeRequest(a, input, rule), ref, choice)
     if (!r) return
     if (!r.ok) return setError(r.error)
     const parsed = parseStandardized(r.text)
@@ -94,7 +102,13 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
         </label>
         <label className={`${label} md:col-span-2`}>
           Chữ trên thiết kế, mỗi dòng một khối {a.texts.length ? `(mẫu có: ${a.texts.slice(0, 4).join(' | ')})` : ''}
-          <textarea rows={3} value={input.newText} onChange={(e) => setInput({ newText: e.target.value })} placeholder={'KHAI TRƯƠNG\nGiảm 30% tuần đầu'} className={field} />
+          <textarea
+            rows={3}
+            value={input.newText}
+            onChange={(e) => setInput({ newText: e.target.value })}
+            placeholder={'KHAI TRƯƠNG\nGiảm 30% tuần đầu'}
+            className={field}
+          />
         </label>
         <label className={`${label} md:col-span-2`}>
           Mong muốn khác
@@ -128,16 +142,28 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
       <div className="flex flex-wrap items-center gap-3">
         <ModelPicker task="phan_tich" value={choice} onChange={setChoice} />
         {busy ? (
-          <button type="button" onClick={busy.handle.stop} className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold hover:border-danger hover:text-danger">
+          <button
+            type="button"
+            onClick={busy.handle.stop}
+            className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold hover:border-danger hover:text-danger"
+          >
             Dừng ({busy.chars} ký tự)
           </button>
         ) : (
-          <button type="button" onClick={() => void go()} className="rounded-lg bg-accent px-3 py-1.5 text-[13px] font-semibold text-on-accent hover:opacity-90">
+          <button
+            type="button"
+            onClick={() => void go()}
+            className="rounded-lg bg-accent px-3 py-1.5 text-[13px] font-semibold text-on-accent hover:opacity-90"
+          >
             Viết prompt tái hiện
           </button>
         )}
       </div>
-      {!original ? <p className="text-[12px] text-muted">Ảnh mẫu không còn trong phiên này (app đã mở lại), nên AI chỉ dựa vào phần phân tích. Muốn giống hơn, phân tích lại ảnh mẫu.</p> : null}
+      {!original ? (
+        <p className="text-[12px] text-muted">
+          Ảnh mẫu không còn trong phiên này (app đã mở lại), nên AI chỉ dựa vào phần phân tích. Muốn giống hơn, phân tích lại ảnh mẫu.
+        </p>
+      ) : null}
       {error ? <p className="rounded-lg bg-red-50 p-2.5 text-[13px] text-danger">{error}</p> : null}
       {remakes.map((r) => (
         <div key={r.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
@@ -147,7 +173,11 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
             </span>
             <div className="ml-auto flex gap-2">
               <CopyButton text={r.prompt}>Chép prompt</CopyButton>
-              <button type="button" onClick={() => send(r.prompt, ref, r.input.aspect)} className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90">
+              <button
+                type="button"
+                onClick={() => send(r.prompt, ref, r.input.aspect)}
+                className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90"
+              >
                 Tạo ảnh
               </button>
               <button type="button" onClick={() => removeRemake(r.id)} className="text-[12px] font-semibold text-muted hover:text-danger">
@@ -184,11 +214,12 @@ function IdeasPanel(): React.JSX.Element {
   const { busy, run } = useRun()
   const [choice, setChoice] = useState<TaskChoice | null>(null)
   const [error, setError] = useState('')
+  const rule = useFontRule()
 
   const go = async (): Promise<void> => {
     if (!brief.topic.trim()) return
     setError('')
-    const r = await run(IDEAS_SYSTEM, buildIdeasRequest(brief), [], choice)
+    const r = await run(IDEAS_SYSTEM, buildIdeasRequest(brief, rule), [], choice)
     if (!r) return
     if (!r.ok) return setError(r.error)
     const ideas = parseIdeas(r.text)
@@ -217,7 +248,13 @@ function IdeasPanel(): React.JSX.Element {
         </div>
         <label className={label}>
           Chủ đề
-          <textarea rows={3} value={brief.topic} onChange={(e) => setBrief({ topic: e.target.value })} placeholder="5 món ăn sáng Hà Nội dưới 30 nghìn" className={field} />
+          <textarea
+            rows={3}
+            value={brief.topic}
+            onChange={(e) => setBrief({ topic: e.target.value })}
+            placeholder="5 món ăn sáng Hà Nội dưới 30 nghìn"
+            className={field}
+          />
         </label>
         <label className={label}>
           Chữ muốn có trên thiết kế
@@ -234,7 +271,14 @@ function IdeasPanel(): React.JSX.Element {
           </label>
           <label className={`${label} w-24`}>
             Số ý tưởng
-            <input type="number" min={1} max={6} value={brief.count} onChange={(e) => setBrief({ count: Math.max(1, Math.min(6, Number(e.target.value) || 1)) })} className={field} />
+            <input
+              type="number"
+              min={1}
+              max={6}
+              value={brief.count}
+              onChange={(e) => setBrief({ count: Math.max(1, Math.min(6, Number(e.target.value) || 1)) })}
+              className={field}
+            />
           </label>
         </div>
         <label className={label}>
@@ -263,11 +307,20 @@ function IdeasPanel(): React.JSX.Element {
         </div>
         <ModelPicker task="phan_tich" value={choice} onChange={setChoice} />
         {busy ? (
-          <button type="button" onClick={busy.handle.stop} className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger">
+          <button
+            type="button"
+            onClick={busy.handle.stop}
+            className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger"
+          >
             Dừng ({busy.chars} ký tự)
           </button>
         ) : (
-          <button type="button" disabled={!brief.topic.trim()} onClick={() => void go()} className="rounded-lg bg-accent px-3 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50">
+          <button
+            type="button"
+            disabled={!brief.topic.trim()}
+            onClick={() => void go()}
+            className="rounded-lg bg-accent px-3 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+          >
             Gợi ý ý tưởng
           </button>
         )}
@@ -315,7 +368,11 @@ function IdeasPanel(): React.JSX.Element {
                   </details>
                   <div className="mt-auto flex gap-2">
                     <CopyButton text={idea.prompt}>Chép prompt</CopyButton>
-                    <button type="button" onClick={() => send(idea.prompt, [], set.brief.aspect)} className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90">
+                    <button
+                      type="button"
+                      onClick={() => send(idea.prompt, [], set.brief.aspect)}
+                      className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90"
+                    >
                       Tạo ảnh
                     </button>
                   </div>
@@ -337,23 +394,27 @@ export function DesignScreen(): React.JSX.Element {
   const tabs: [DesignTab, string][] = [
     ['mau', 'Theo mẫu có sẵn'],
     ['y-tuong', 'Gợi ý ý tưởng'],
-    ['image', 'Tạo ảnh']
+    ['image', 'Tạo ảnh'],
+    ['font', 'Font chữ quy định']
   ]
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div role="tablist" aria-label="Cách thiết kế" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
-        {tabs.map(([id, text]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
-          >
-            {text}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Cách thiết kế" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
+          {tabs.map(([id, text]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        <FontSwitch />
       </div>
       {tab === 'mau' ? (
         <AnalyzePanel mode="thiet-ke" onMakeImage={(p, refs) => send(p, refs)}>
@@ -361,9 +422,11 @@ export function DesignScreen(): React.JSX.Element {
         </AnalyzePanel>
       ) : tab === 'y-tuong' ? (
         <IdeasPanel />
+      ) : tab === 'font' ? (
+        <FontPanel />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <ImagePanel />
+          <ImagePanel design />
         </div>
       )}
     </div>

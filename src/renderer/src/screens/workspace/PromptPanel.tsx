@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { fillTemplate, getTemplate, templatesFor, type WorkspaceId } from '../../../../shared/prompts'
 import { copyText, isDesktop } from '../../platform'
 import { useWorkspace } from '../../store/workspace'
+import { useFontRule } from '../../store/fonts'
+import { FontRuleBox } from '../design/FontPanel'
 
 export function PromptPanel({ workspace }: { workspace: WorkspaceId }): React.JSX.Element {
   const templateId = useWorkspace((s) => s.templates[workspace])
@@ -9,11 +11,14 @@ export function PromptPanel({ workspace }: { workspace: WorkspaceId }): React.JS
   const values = useWorkspace((s) => s.fieldValues[templateId]) ?? {}
   const setField = useWorkspace((s) => s.setField)
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  const fontRule = useFontRule('vi')
 
   const list = templatesFor(workspace)
   const template = getTemplate(templateId) ?? list[0]
   if (!template) return <aside />
-  const prompt = fillTemplate(template, values)
+  const base = fillTemplate(template, values)
+  // Tab Thiết kế: công tắc font quy định bật thì thêm ràng buộc font vào câu lệnh chép sang trang chat.
+  const prompt = workspace === 'thiet-ke' && fontRule ? `${base}\n\n${fontRule}` : base
 
   const copy = async (): Promise<void> => setCopied((await copyText(prompt)) ? 'ok' : 'fail')
 
@@ -78,6 +83,7 @@ export function PromptPanel({ workspace }: { workspace: WorkspaceId }): React.JS
         {copied === 'ok' ? `Đã chép. Dán vào khung chat${isDesktop() ? '' : ' ở thẻ bên kia'} bằng Ctrl+V rồi tự bấm gửi.` : null}
         {copied === 'fail' ? 'Chưa chép được. Anh thử bấm lại.' : null}
       </p>
+      {workspace === 'thiet-ke' ? <FontRuleBox /> : null}
     </aside>
   )
 }

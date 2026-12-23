@@ -3,9 +3,9 @@
 
 import { ANALYSIS_JSON_SHAPE } from './analysis'
 
-export type WorkspaceId = 'kich-ban' | 'tao-anh' | 'thiet-ke' | 'code'
+export type WorkspaceId = 'kich-ban' | 'tieu-thuyet' | 'tao-anh' | 'thiet-ke' | 'code'
 
-export const WORKSPACE_IDS: readonly WorkspaceId[] = ['kich-ban', 'tao-anh', 'thiet-ke', 'code']
+export const WORKSPACE_IDS: readonly WorkspaceId[] = ['kich-ban', 'tieu-thuyet', 'tao-anh', 'thiet-ke', 'code']
 
 export function isWorkspaceId(value: unknown): value is WorkspaceId {
   return typeof value === 'string' && (WORKSPACE_IDS as readonly string[]).includes(value)
@@ -28,6 +28,59 @@ export interface PromptTemplate {
 }
 
 export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
+  // ---------- Viết tiểu thuyết (bản 1.2.2) ----------
+  {
+    id: 'tt-kinh-thu',
+    workspace: 'tieu-thuyet',
+    title: 'Dựng kinh thư truyện',
+    description: 'Từ ý tưởng, AI dựng tiền đề, thế giới, luật không được phá, nhân vật và các hồi. Lưu câu trả lời làm kinh thư cho các bước sau.',
+    fields: [
+      { key: 'y_tuong', label: 'Ý tưởng truyện', placeholder: 'cô chủ hiệu sách cũ ở phố cổ Hà Nội nhận những lá thư không tên', multiline: true },
+      { key: 'the_loai', label: 'Thể loại', placeholder: 'lãng mạn, bí ẩn nhẹ' },
+      { key: 'giong', label: 'Giọng văn', placeholder: 'trầm, nhiều hình ảnh, thoại tự nhiên' },
+      { key: 'do_dai', label: 'Độ dài dự kiến', placeholder: '30 chương, mỗi chương khoảng 2500 chữ' }
+    ],
+    body: `Bạn là nhà phát triển truyện cho tiểu thuyết tiếng Việt. Dựng kinh thư cho truyện sau.
+Ý tưởng: {{y_tuong}}
+Thể loại: {{the_loai}}
+Giọng văn: {{giong}}
+Độ dài dự kiến: {{do_dai}}
+
+Trả về theo các mục: Tên truyện, Tiền đề (3 đến 5 câu), Thế giới và bối cảnh, Luật và sự thật không được phá (mỗi ý một dòng), Chủ đề, Nhân vật (tên, vai trò, ngoại hình, tính cách, cách nói, động cơ, hướng phát triển), Các hồi lớn (Hồi 1, 2, 3). Viết gọn, rõ để tôi dùng lại làm bối cảnh cho mọi chương.`
+  },
+  {
+    id: 'tt-dan-y',
+    workspace: 'tieu-thuyet',
+    title: 'Lập dàn ý chương',
+    description: 'Dán kinh thư, AI lập dàn ý từng chương với các nhịp chính và móc cuối chương.',
+    fields: [
+      { key: 'kinh_thu', label: 'Kinh thư (dán vào)', placeholder: '(dán kinh thư truyện ở đây)', multiline: true },
+      { key: 'so_chuong', label: 'Số chương cần lập', placeholder: '10' },
+      { key: 'tu_chuong', label: 'Bắt đầu từ chương', placeholder: '1' }
+    ],
+    body: `Đây là kinh thư của tiểu thuyết tôi đang viết:
+{{kinh_thu}}
+
+Lập dàn ý cho {{so_chuong}} chương, đánh số từ Chương {{tu_chuong}}. Mỗi chương: tên chương, 3 đến 6 nhịp chính theo thứ tự, và một móc cuối chương kéo sang chương sau. Nhịp truyện tăng dần theo các hồi. Không viết văn, chỉ dàn ý.`
+  },
+  {
+    id: 'tt-viet-chuong',
+    workspace: 'tieu-thuyet',
+    title: 'Viết một chương',
+    description: 'Dán gói bối cảnh (chép từ chế độ API của tab này hoặc tự ghép), AI viết trọn một chương nối liền chương trước.',
+    fields: [
+      { key: 'boi_canh', label: 'Gói bối cảnh (kinh thư, tóm tắt, đoạn cuối chương trước)', placeholder: '(dán gói bối cảnh ở đây)', multiline: true },
+      { key: 'chuong', label: 'Chương số', placeholder: '1' },
+      { key: 'dan_y', label: 'Dàn ý chương này', placeholder: 'Lan nhận lá thư thứ ba; cô quyết định đợi người gửi', multiline: true },
+      { key: 'so_chu', label: 'Số chữ', placeholder: '2500' }
+    ],
+    body: `Bạn là tiểu thuyết gia chuyên nghiệp viết tiếng Việt. Giữ đúng kinh thư, tên riêng, tính cách, mốc thời gian; nối liền đoạn cuối chương trước, không kể lại, không lặp câu.
+{{boi_canh}}
+
+Viết trọn Chương {{chuong}}, khoảng {{so_chu}} chữ, theo dàn ý: {{dan_y}}
+Dòng đầu là tiêu đề "# Chương {{chuong}}: <tên chương>", sau đó là văn xuôi của chương, không thêm lời bình.
+Sau khi viết xong, thêm một dòng "---" rồi tóm tắt chương trong 150 đến 250 chữ và liệt kê: tình trạng mới của từng nhân vật, sự thật mới xác lập, tuyến truyện mới mở hoặc đã giải quyết.`
+  },
   // ---------- Viết kịch bản ----------
   {
     id: 'kb-video-ngan',

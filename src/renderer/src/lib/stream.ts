@@ -1,4 +1,5 @@
 import type { AskRequest, StreamEvent, StreamTarget } from '../../../shared/ai'
+import { useLibrary } from '../store/library'
 
 // Gửi yêu cầu và nhận câu trả lời hiện dần từ tiến trình chính.
 
@@ -44,6 +45,8 @@ export function startStream(target: StreamTarget, request: AskRequest, onDelta: 
       text += e.text
       onDelta(e.text, text)
     } else if (e.type === 'done') {
+      // Cập nhật ngay khung Token đã dùng và chi phí ở thanh bên.
+      void useLibrary.getState().refreshCost()
       settle({ ok: true, text: e.text || text, truncated: e.truncated, ms: e.ms, model: e.model, conn: e.conn, stopped: e.stopped })
     } else {
       settle({ ok: false, error: e.error, text })

@@ -7,8 +7,10 @@ import { useWorkspace } from '../../store/workspace'
 import { codeApi, copyText, readClipboard } from '../../platform'
 import { useCodeUi } from '../../store/code'
 import { useInbox, type AddResult, type InboxItem } from '../../store/inbox'
+import { useNovel } from '../../store/novel'
+import { newPartId, novelTitle, splitChapterTitle } from '../../../../shared/novel'
 
-const FROM_LABEL: Record<WorkspaceId, string> = { 'kich-ban': 'Kịch bản', 'tao-anh': 'Tạo ảnh', 'thiet-ke': 'Thiết kế', code: 'Code' }
+const FROM_LABEL: Record<WorkspaceId, string> = { 'kich-ban': 'Kịch bản', 'tieu-thuyet': 'Tiểu thuyết', 'tao-anh': 'Tạo ảnh', 'thiet-ke': 'Thiết kế', code: 'Code' }
 
 function timeLabel(ms: number): string {
   const d = new Date(ms)
@@ -45,6 +47,26 @@ async function putIntoCodeProject(item: InboxItem): Promise<string> {
   const r = await api.apply(id!, files, 'Dán từ chat')
   if (!r.ok) return r.error
   return `Đã ghi ${files.map((f) => f.path).join(', ')} vào dự án "${name}". Bật Dùng API để xem trước và hoàn tác.`
+}
+
+/** Tab Viết tiểu thuyết: đưa chương chép từ trang chat vào truyện đang mở (bỏ phần tóm tắt sau dòng ---). */
+async function putIntoNovel(item: InboxItem): Promise<string> {
+  const st = useNovel.getState()
+  if (!st.current) await st.refreshList()
+  const n = useNovel.getState().current
+  if (!n) return 'Chưa có truyện nào. Bật Dùng API, tạo truyện trước.'
+  const text = item.text.split(/\n-{3,}\s*\n/)[0]!.trim()
+  const view = useNovel.getState().view
+  let planId = view.startsWith('chuong:') ? view.slice(7) : ''
+  const plan = n.plans.find((p) => p.id === planId)
+  if (!plan) {
+    planId = newPartId('ch')
+    useNovel.getState().mutate((x) => ({ ...x, plans: [...x.plans, { id: planId, title: splitChapterTitle(text).title, beats: '' }] }))
+  }
+  useNovel.getState().mutate((x) => ({ ...x, chapters: { ...x.chapters, [planId]: { text, summary: '', oneLine: '', remembered: false, updatedAt: Date.now() } } }))
+  useNovel.getState().setView(`chuong:${planId}`)
+  const no = useNovel.getState().current!.plans.findIndex((p) => p.id === planId) + 1
+  return `Đã đưa vào Chương ${no} của "${novelTitle(n)}". Bật Dùng API để ghi nhớ mạch truyện, hoặc dùng lệnh ghi nhớ trong chương.`
 }
 
 function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
@@ -91,6 +113,11 @@ function ItemCard({ item }: { item: InboxItem }): React.JSX.Element {
         </button>
       ) : null}
       {codeNote ? <p className="mt-1 text-[12px] text-muted">{codeNote}</p> : null}
+      {item.from === 'tieu-thuyet' && item.text.length > 300 ? (
+        <button type="button" onClick={() => void putIntoNovel(item).then(setCodeNote)} className="mt-2 rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:border-accent">
+          Đưa vào chương đang mở
+        </button>
+      ) : null}
       {analysis ? (
         <button type="button" onClick={openAnalysis} className="mt-2 rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:border-accent">
           Xem dạng phân tích
@@ -139,7 +166,7 @@ export function InboxPanel({ workspace }: { workspace: WorkspaceId }): React.JSX
         </ul>
       )}
       <p className="mt-4 text-[12px] leading-relaxed text-muted">
-        Hộp nhận lưu trên máy này, dùng chung cho 3 tab. Từ giai đoạn 3, nội dung ở đây vào Thư viện. App chỉ đọc khay nhớ khi
+        Hộp nhận lưu trên máy này, dùng chung cho các tab, nội dung ở đây tự vào Thư viện. App chỉ đọc khay nhớ khi
         anh bấm nút, không tự gõ, tự gửi hay đọc tin trong khung chat.
       </p>
     </aside>

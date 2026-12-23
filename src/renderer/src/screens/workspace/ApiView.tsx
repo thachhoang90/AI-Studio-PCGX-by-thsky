@@ -5,10 +5,11 @@ import { copyText, hasApi } from '../../platform'
 import { useAi } from '../../store/ai'
 import { useUi } from '../../store/ui'
 
-const TASK_OF: Record<WorkspaceId, AiTask> = { 'kich-ban': 'kich_ban', 'tao-anh': 'chuan_hoa', 'thiet-ke': 'phan_tich', code: 'code' }
+const TASK_OF: Record<WorkspaceId, AiTask> = { 'kich-ban': 'kich_ban', 'tieu-thuyet': 'tieu_thuyet', 'tao-anh': 'chuan_hoa', 'thiet-ke': 'phan_tich', code: 'code' }
 
 const COMING: Record<WorkspaceId, string> = {
   'kich-ban': 'Ô hỏi nhanh để thử model đã chọn cho Viết kịch bản.',
+  'tieu-thuyet': 'Ô hỏi nhanh để thử model đã chọn cho Viết tiểu thuyết.',
   'tao-anh': 'Ô hỏi nhanh để thử model đã chọn cho Chuẩn hoá prompt.',
   'thiet-ke': 'Ô hỏi nhanh để thử model đã chọn cho Phân tích ảnh, thiết kế.',
   code: 'Ô hỏi nhanh để thử model đã chọn cho Trợ lý code.'

@@ -125,7 +125,7 @@ Bản web:
 App Windows 1.0.0:
 
 1. Cài bản mới đè lên bản cũ; khóa, Thư viện, dự án code vẫn còn.
-2. Mở mục Hướng dẫn (Ctrl+8), đọc qua; bấm Ctrl+1 đến Ctrl+8 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
+2. Mở mục Hướng dẫn (Ctrl+9), đọc qua; bấm Ctrl+1 đến Ctrl+9 chuyển mục, kể cả khi con trỏ đang trong khung chat đăng nhập.
 
 ## Bài thử bản 1.0.1
 
@@ -145,3 +145,26 @@ Cần khóa có model đọc được ảnh: GPT qua KingOfAPI, hoặc khóa Goo
 5. Chế độ Đăng nhập (tắt Dùng API) ở tab Tạo ảnh: chọn mẫu Phân tích ảnh để tái hiện, Chép vào khay nhớ, dán vào khung chat Gemini, tự đính ảnh, gửi. Chép câu trả lời, bấm Dán vào Hộp nhận, rồi bấm Xem dạng phân tích.
 6. Vào Thư viện, lọc Prompt: có kết quả phân tích, prompt tái hiện và các ý tưởng.
 
+## Bài thử bản 1.2.2
+
+Viết tiểu thuyết (cần khóa KingOfAPI; vào Cài đặt, Model cho từng việc, chọn model cho Viết tiểu thuyết, nên là Claude):
+
+1. Mục Viết tiểu thuyết (Ctrl+3). Gõ tên truyện ở cột trái, bấm Tạo. Ở Kinh thư, gõ ý tưởng vài câu, bấm Dựng kinh thư; sửa các ô nếu cần.
+2. Bấm Dàn ý, chọn 5 chương, bấm Lập dàn ý. Sửa dàn ý chương 1 nếu muốn.
+3. Mở Chương 1, bấm Viết chương; đợi xong, app tự ghi nhớ (chấm xanh lá cạnh tên chương). Viết tiếp chương 2, 3. Đọc đoạn đầu chương 3 có nối liền cuối chương 2 không.
+4. Mở Sổ mạch truyện và Nhân vật: xem sự thật, tuyến truyện, mốc thời gian, tình trạng nhân vật đã được cập nhật.
+5. Ở chương 3, bấm Soát liền mạch; thử Sửa bằng AI một yêu cầu nhỏ, rồi Hoàn tác.
+6. Bấm Xuất .docx, mở file trong Word.
+7. Chế độ Đăng nhập: tắt Dùng API, chọn mẫu Viết một chương; hoặc ở chế độ API mở một chương, mở Dùng với chat đăng nhập, bấm Chép gói bối cảnh viết chương, dán vào Claude.
+
+Font quy định:
+
+8. Tab Thiết kế (Ctrl+5), thẻ Font chữ quy định, bấm Tải font lên, chọn vài file font có chữ Việt (ví dụ bộ SVN, UTM). Xem trước, sửa tên, chọn chỗ dùng (tiêu đề, nội dung).
+9. Bật công tắc Chỉ sử dụng các bộ font chữ quy định. Thẻ Gợi ý ý tưởng: tạo ý tưởng, xem ô Kiểu chữ chỉ nêu các font đã tải. Tạo ảnh, xem chữ trong ảnh gần với font đó tới đâu.
+10. Tắt công tắc, gợi ý lại: AI chọn font tự do.
+
+Khung token và Grok:
+
+11. Sau vài lần gọi API, xem khung Token đã dùng ở góc dưới thanh bên trái; bấm Tất cả để xem từ trước tới nay.
+12. Tab Viết kịch bản, chế độ Đăng nhập, bấm thẻ Grok, đăng nhập tài khoản SuperGrok của anh.
+13. Có khóa Grok thì dán ở Cài đặt, thẻ xAI (Grok), bấm Lưu và thử; không có thì để trống.

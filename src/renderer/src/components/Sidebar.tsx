@@ -3,6 +3,7 @@ import type { AppInfo } from '../../../shared/appInfo'
 import { useEffect, useMemo } from 'react'
 import { aggregate, formatUsd, monthKey } from '../../../shared/cost'
 import { useLibrary } from '../store/library'
+import { TokenBox } from './TokenBox'
 import { useUi } from '../store/ui'
 
 export function Sidebar({ info }: { info: AppInfo | null }): React.JSX.Element {
@@ -13,18 +14,29 @@ export function Sidebar({ info }: { info: AppInfo | null }): React.JSX.Element {
   const refresh = useLibrary((s) => s.refresh)
   const refreshCost = useLibrary((s) => s.refreshCost)
 
-  // Cập nhật chi phí tháng mỗi khi đổi mục và mỗi phút.
+  // Cập nhật chi phí và token mỗi khi đổi mục, mỗi 20 giây và khi quay lại cửa sổ.
   useEffect(() => {
     void refresh()
     void refreshCost()
-    const t = setInterval(() => void refreshCost(), 60_000)
-    return () => clearInterval(t)
+    const t = setInterval(() => void refreshCost(), 20_000)
+    const onFocus = (): void => void refreshCost()
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', onFocus)
+    }
   }, [section, refresh, refreshCost])
 
   const month = useMemo(() => {
     if (!cost) return null
     const key = monthKey(Date.now())
-    return aggregate(cost.entries.filter((e) => monthKey(e.at) === key), cost.prices, 'month')[0] ?? null
+    return (
+      aggregate(
+        cost.entries.filter((e) => monthKey(e.at) === key),
+        cost.prices,
+        'month'
+      )[0] ?? null
+    )
   }, [cost])
   const project = data?.projects.find((p) => p.id === data.activeProject)
 
@@ -40,10 +52,7 @@ export function Sidebar({ info }: { info: AppInfo | null }): React.JSX.Element {
                 type="button"
                 onClick={() => setSection(s.id)}
                 aria-current={active ? 'page' : undefined}
-                className={
-                  'w-full rounded-lg px-2.5 py-2.5 text-left text-sm ' +
-                  (active ? 'bg-accent font-semibold text-white' : 'hover:bg-side-hover')
-                }
+                className={'w-full rounded-lg px-2.5 py-2.5 text-left text-sm ' + (active ? 'bg-accent font-semibold text-white' : 'hover:bg-side-hover')}
               >
                 {s.label}
               </button>
@@ -52,14 +61,12 @@ export function Sidebar({ info }: { info: AppInfo | null }): React.JSX.Element {
         })}
       </ul>
       <div className="mt-auto hidden border-t border-side-line px-2.5 pt-3 text-xs text-side-muted md:block">
+        <TokenBox />
         {project ? <div className="mb-1 truncate">Dự án đang làm: {project.name}</div> : null}
         <div>
-          Chi phí tháng này:{' '}
-          {!info || !cost ? 'chưa có' : !month ? '$0' : month.cost === 0 && month.missingPrice ? 'chưa có giá' : formatUsd(month.cost)}
+          Chi phí tháng này: {!info || !cost ? 'chưa có' : !month ? '$0' : month.cost === 0 && month.missingPrice ? 'chưa có giá' : formatUsd(month.cost)}
         </div>
-        <div className="mt-1">
-          {info ? `${info.platform === 'windows' ? 'Bản Windows' : 'Bản web'} ${info.version}` : 'Đang tải...'}
-        </div>
+        <div className="mt-1">{info ? `${info.platform === 'windows' ? 'Bản Windows' : 'Bản web'} ${info.version}` : 'Đang tải...'}</div>
       </div>
     </nav>
   )

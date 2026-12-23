@@ -51,6 +51,7 @@ const TARGET_HINT: Record<TargetModel, string> = {
   gemini: 'Target model for the prompt: Gemini image generation.',
   'gpt-image': 'Target model for the prompt: GPT Image.',
   midjourney: 'Target model for the prompt: Midjourney. End the prompt with --ar <ratio>.',
+  grok: 'Target model for the prompt: Grok Imagine (xAI).',
   chung: 'Target: any image model.'
 }
 
@@ -62,14 +63,18 @@ export interface AnalyzeInput {
   aspect: string
 }
 
-export function buildAnalyzeRequest(input: AnalyzeInput): string {
+/** fontRule: ràng buộc font quy định (bản 1.2.2), rỗng khi công tắc tắt. Chỉ áp cho mẫu thiết kế. */
+export function buildAnalyzeRequest(input: AnalyzeInput, fontRule = ''): string {
   return [
     input.mode === 'thiet-ke'
       ? 'Analyze the attached design (poster, banner, thumbnail, social post or similar) so it can be recreated with the same layout and style.'
       : 'Analyze the attached image so it can be recreated as closely as possible.',
     input.focus.trim() ? `Pay extra attention to (Vietnamese): ${input.focus.trim()}` : '',
     `Aspect ratio for the prompt: ${input.aspect}. State it in words at the end of the prompt unless the target uses --ar.`,
-    TARGET_HINT[input.target]
+    TARGET_HINT[input.target],
+    input.mode === 'thiet-ke' && fontRule
+      ? `${fontRule}\nDescribe the reference typography faithfully in typography_vi, then name which listed font is the closest match for each text block. The recreation prompt must use the listed fonts instead of the reference fonts.`
+      : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -136,7 +141,7 @@ Rules:
  "variants": [{"label": "Tối giản", "prompt": "a simpler English version"}, {"label": "Nổi bật", "prompt": "a bolder English version"}],
  "notes": "one or two short Vietnamese sentences: what you assumed"}`
 
-export function buildRemakeRequest(analysis: ImageAnalysis, input: RemakeInput): string {
+export function buildRemakeRequest(analysis: ImageAnalysis, input: RemakeInput, fontRule = ''): string {
   return [
     input.closeness === 'giong'
       ? 'Recreate the reference design as closely as possible: same layout, proportions, style and typography, only the content changes.'
@@ -151,7 +156,8 @@ export function buildRemakeRequest(analysis: ImageAnalysis, input: RemakeInput):
     `Colors: ${input.colors.trim() || 'keep the reference palette'}`,
     input.notes.trim() ? `Other wishes (Vietnamese): ${input.notes.trim()}` : '',
     `Aspect ratio: ${input.aspect}`,
-    TARGET_HINT[input.target]
+    TARGET_HINT[input.target],
+    fontRule ? `${fontRule}\nThis overrides the reference typography: keep the reference hierarchy and weights, but set every text block in the listed fonts.` : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -210,7 +216,7 @@ Rules:
  "prompt": "detailed English image prompt",
  "prompt_vi": "Vietnamese translation of the prompt"}]}`
 
-export function buildIdeasRequest(b: IdeaBrief): string {
+export function buildIdeasRequest(b: IdeaBrief, fontRule = ''): string {
   const kind = DESIGN_KINDS.find((k) => k.id === b.kind)?.label ?? b.kind
   return [
     `Design type (Vietnamese): ${kind}`,
@@ -221,8 +227,11 @@ export function buildIdeasRequest(b: IdeaBrief): string {
     `Audience: ${b.audience.trim() || 'general Vietnamese audience'}`,
     `Number of ideas: ${Math.max(1, Math.min(6, Math.round(b.count)))}`,
     `Aspect ratio: ${b.aspect}. State it in words at the end of each prompt unless the target uses --ar.`,
-    TARGET_HINT[b.target]
-  ].join('\n')
+    TARGET_HINT[b.target],
+    fontRule ? `${fontRule}\nThe "fonts_vi" field of each idea must only name fonts from this list.` : ''
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export function parseIdeas(text: string): DesignIdea[] {

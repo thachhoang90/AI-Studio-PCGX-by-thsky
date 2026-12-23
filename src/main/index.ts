@@ -7,6 +7,8 @@ import { MAX_PASTE_LENGTH } from '../shared/inbox'
 import { registerAiIpc } from './aiIpc'
 import { registerLibraryIpc } from './libraryIpc'
 import { registerCodeIpc } from './codeIpc'
+import { registerFontIpc } from './fontIpc'
+import { registerNovelIpc } from './novelIpc'
 import { exportsDir, registerStorageIpc } from './storageIpc'
 import { flushServices } from './services'
 import { ChatViews } from './chatViews'
@@ -112,6 +114,8 @@ ipcMain.handle('clipboard:read', (event) => (fromMainWindow(event) ? clipboard.r
 registerAiIpc(fromMainWindow)
 registerLibraryIpc(fromMainWindow, () => mainWindow)
 registerCodeIpc(fromMainWindow)
+registerFontIpc(fromMainWindow)
+registerNovelIpc(fromMainWindow)
 registerStorageIpc(fromMainWindow, () => mainWindow, () => chatViews?.reloadAll())
 
 // Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.

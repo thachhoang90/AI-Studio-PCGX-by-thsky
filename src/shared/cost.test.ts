@@ -32,3 +32,27 @@ describe('sổ chi phí', () => {
     expect(formatUsd(1.234)).toBe('$1.23')
   })
 })
+
+import { compactTokens, platformOf, usageByPlatform } from './cost'
+
+describe('token theo nền tảng', () => {
+  it('nhận ra nền tảng theo tên model và gom số liệu', () => {
+    expect(platformOf('gpt-6.1-sol').label).toBe('GPT')
+    expect(platformOf('claude-sonnet-5-5').label).toBe('Claude')
+    expect(platformOf('models/gemini-3.1-flash-image').label).toBe('Gemini')
+    expect(platformOf('la-model').label).toBe('Khác')
+    const rows = usageByPlatform([
+      { at: 1, conn: 'a', model: 'gpt-6.1-sol', task: 'kich_ban', input: 1000, output: 2000, images: 0, estimated: false },
+      { at: 2, conn: 'a', model: 'claude-opus-5-5', task: 'kich_ban', input: 100, output: 100, images: 0, estimated: false },
+      { at: 3, conn: 'g', model: 'gemini-3.1-flash-image', task: 'tao_anh', input: 20, output: 1290, images: 1, estimated: false }
+    ])
+    expect(rows.map((r) => [r.label, r.tokens])).toEqual([
+      ['GPT', 3000],
+      ['Gemini', 1310],
+      ['Claude', 200]
+    ])
+    expect(compactTokens(293_400)).toBe('293K')
+    expect(compactTokens(1_250_000)).toBe('1,3M')
+    expect(compactTokens(512)).toBe('512')
+  })
+})

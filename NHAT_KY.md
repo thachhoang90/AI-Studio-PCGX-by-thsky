@@ -118,5 +118,18 @@ Theo yêu cầu của Mr. Thach:
 - Thứ tự mục đổi: Thiết kế là Ctrl+4, Trợ lý code Ctrl+5, Thư viện Ctrl+6, Cài đặt Ctrl+7, Hướng dẫn Ctrl+8.
 - `npm run check` đạt: 89 bài thử tự động. Đã chạy app thật với máy chủ giả: phân tích ảnh, tạo ảnh kèm ảnh gốc, phân tích mẫu, viết prompt tái hiện, gợi ý 2 ý tưởng, tạo 2 ảnh từ ý tưởng, Thư viện lưu đủ.
 
+## 23/12/2026, bản 1.2.2: font quy định, Viết tiểu thuyết, khung token, Grok
+
+Theo yêu cầu của Mr. Thach (số phiên bản theo anh ghi):
+
+- Tab Thiết kế, thẻ mới Font chữ quy định: tải file TTF, OTF, WOFF, WOFF2 (nút hoặc kéo thả), app đọc tên font trong file (WOFF2 lấy theo tên file), xem trước bằng câu tiếng Việt có dấu, đổi tên, kiểu chữ (không chân, có chân, viết tay, trang trí, đơn cách) và chỗ dùng (mọi chỗ, tiêu đề, nội dung, điểm nhấn). Công tắc Chỉ sử dụng các bộ font chữ quy định ở đầu tab Thiết kế: bật thì phân tích mẫu, prompt tái hiện, gợi ý ý tưởng, tạo ảnh và mẫu lệnh ở chế độ Đăng nhập chỉ nêu các font đã tải lên, ghi rõ font của từng khối chữ; tắt thì tự do như cũ. Font lưu trong thư mục dữ liệu của app (bản web: trong trình duyệt). AI tạo ảnh không nạp được file font, chỉ vẽ theo tên và mô tả kiểu chữ.
+- Mục mới Viết tiểu thuyết (Ctrl+3), mở sẵn ở chế độ API, việc mới Viết tiểu thuyết trong Cài đặt (gợi ý Claude Opus, Sonnet; trần 16 000 token mỗi lần). Mỗi truyện có Kinh thư (AI dựng từ ý tưởng, giữ ô anh đã viết), Nhân vật (kèm tình trạng hiện tại), Dàn ý (AI lập tiếp từng đợt, sửa, đổi thứ tự), Sổ mạch truyện (sự thật đã xác lập, tuyến truyện mở hay khép, mốc thời gian) và các chương.
+- Cách giữ liền mạch: mỗi lần viết chương, app gửi kinh thư, nhân vật kèm tình trạng, sổ mạch truyện, tóm tắt 3 chương gần nhất, một dòng cho các chương xa hơn, nguyên văn đoạn cuối chương liền trước, dàn ý chương này và hướng của chương sau; vượt trần 70 000 ký tự thì bớt phần nhớ xa trước. Viết xong, app tự Ghi nhớ mạch truyện (tóm tắt chương, cập nhật nhân vật, sự thật, tuyến truyện, mốc thời gian). Chạm trần độ dài thì tự viết tiếp tối đa 2 lần. Có Viết tiếp, Sửa bằng AI (Hoàn tác được), Soát liền mạch, xuất cả truyện .docx hoặc .md. Mỗi truyện một file trong thư mục Thư viện/tieu-thuyet, chuyển cùng khi đổi thư mục Thư viện.
+- Chế độ Đăng nhập của tab: 3 mẫu lệnh (Dựng kinh thư, Lập dàn ý chương, Viết một chương); trong chương có Chép gói bối cảnh viết chương, Chép lệnh ghi nhớ và Dán kết quả ghi nhớ; Hộp nhận có nút Đưa vào chương đang mở.
+- Khung Token đã dùng ở thanh bên trái: token qua khóa API theo nền tảng (GPT, Claude, Gemini, Grok, DeepSeek, GLM, Qwen, khác), có thanh màu, chọn Tháng hoặc Tất cả, cập nhật ngay sau mỗi lần gọi.
+- Grok: chat đăng nhập Grok (grok.com) cạnh ChatGPT, Claude, Gemini; thẻ khóa API xAI (Grok) trong Cài đặt để trống sẵn; Grok Imagine thêm vào danh sách model ảnh mà prompt viết cho.
+- Thứ tự mục đổi: Viết tiểu thuyết Ctrl+3, Tạo ảnh Ctrl+4, Thiết kế Ctrl+5, Trợ lý code Ctrl+6, Thư viện Ctrl+7, Cài đặt Ctrl+8, Hướng dẫn Ctrl+9.
+- `npm run check` đạt: 98 bài thử tự động. Đã chạy app thật với máy chủ giả: dựng kinh thư, lập dàn ý 3 chương, viết 3 chương (chương 2 chạm trần, app tự viết tiếp), ghi nhớ, soát liền mạch, sửa và hoàn tác; tải 2 font thật, xem trước, bật công tắc thì yêu cầu gợi ý ý tưởng và mẫu lệnh Đăng nhập có ràng buộc font; thẻ Grok và thẻ xAI hiện đúng; khung token hiện Claude và GPT. Bản web: lưu font, lưu và xóa truyện trong trình duyệt chạy đúng.
+
 ## Để sau
 

@@ -202,3 +202,52 @@ export function formatUsd(n: number): string {
   if (n < 0.01) return `$${n.toFixed(4)}`
   return `$${n.toFixed(2)}`
 }
+
+// ---------- Token theo nền tảng (khung nhỏ ở thanh bên trái, bản 1.2.2) ----------
+
+export interface PlatformUsage {
+  id: string
+  label: string
+  color: string
+  tokens: number
+  calls: number
+  images: number
+}
+
+const PLATFORMS: readonly { id: string; label: string; color: string; test: RegExp }[] = [
+  { id: 'gpt', label: 'GPT', color: '#10a37f', test: /^(gpt|o\d|chatgpt|openai|text-|davinci)/i },
+  { id: 'claude', label: 'Claude', color: '#d97757', test: /claude|anthropic/i },
+  { id: 'gemini', label: 'Gemini', color: '#4285f4', test: /gemini|imagen|gemma/i },
+  { id: 'deepseek', label: 'DeepSeek', color: '#6366f1', test: /deepseek/i },
+  { id: 'grok', label: 'Grok', color: '#e2e8f0', test: /grok/i },
+  { id: 'glm', label: 'GLM', color: '#0ea5e9', test: /glm|zhipu/i },
+  { id: 'qwen', label: 'Qwen', color: '#a855f7', test: /qwen/i }
+]
+
+/** Nền tảng của một model, đoán theo tên model (tên có thể kèm tiền tố như openai/ hay models/). */
+export function platformOf(model: string): { id: string; label: string; color: string } {
+  const name = model.replace(/^(models|openai|anthropic|google)\//i, '')
+  const p = PLATFORMS.find((x) => x.test.test(name))
+  return p ? { id: p.id, label: p.label, color: p.color } : { id: 'khac', label: 'Khác', color: '#64748b' }
+}
+
+/** Gom token (vào + ra), số lượt gọi và số ảnh theo nền tảng, nhiều nhất trước. */
+export function usageByPlatform(entries: readonly LedgerEntry[]): PlatformUsage[] {
+  const map = new Map<string, PlatformUsage>()
+  for (const e of entries) {
+    const p = platformOf(e.model)
+    const row = map.get(p.id) ?? { ...p, tokens: 0, calls: 0, images: 0 }
+    row.tokens += e.input + e.output
+    row.calls += 1
+    row.images += e.images
+    map.set(p.id, row)
+  }
+  return [...map.values()].sort((a, b) => b.tokens - a.tokens || b.calls - a.calls)
+}
+
+/** 293K, 1,2M: số token gọn cho thanh bên. */
+export function compactTokens(n: number): string {
+  if (n < 1000) return String(Math.round(n))
+  if (n < 1_000_000) return `${Math.round(n / 1000)}K`
+  return `${(n / 1_000_000).toFixed(1).replace('.', ',')}M`
+}

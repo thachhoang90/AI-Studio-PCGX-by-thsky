@@ -3,6 +3,7 @@ import type { TaskChoice } from '../../../../shared/ai'
 import { ANALYZE_SYSTEM, buildAnalyzeRequest, parseAnalysis, type AnalyzeMode } from '../../../../shared/analysis'
 import { ASPECTS, PROMPT_PARTS, TARGETS, type Aspect, type TargetModel } from '../../../../shared/promptTool'
 import { CopyButton, Palette } from '../../components/CopyButton'
+import { useFontRule } from '../../store/fonts'
 import { ImageDrop, makeThumb, type PickedImage } from '../../components/ImageDrop'
 import { ModelPicker } from '../../components/ModelPicker'
 import { startStream, type StreamHandle } from '../../lib/stream'
@@ -139,6 +140,7 @@ export function AnalyzePanel({
   const [note, setNote] = useState('')
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasted, setPasted] = useState('')
+  const rule = useFontRule()
   const busyRef = useRef(busy)
   busyRef.current = busy
   useEffect(() => () => busyRef.current?.handle.stop(), [])
@@ -153,7 +155,7 @@ export function AnalyzePanel({
     if (!image) return
     setError('')
     setNote('')
-    const text = buildAnalyzeRequest({ mode, target, focus, aspect })
+    const text = buildAnalyzeRequest({ mode, target, focus, aspect }, rule)
     const handle = startStream(
       { task: 'phan_tich', ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
       { system: ANALYZE_SYSTEM, messages: [{ role: 'user', text, images: [image.image] }] },
@@ -186,7 +188,11 @@ export function AnalyzePanel({
     <div className="flex min-h-0 flex-1 gap-4">
       <aside className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto pr-1">
         <h2 className="text-[13px] font-semibold">{mode === 'thiet-ke' ? 'Bước 1: phân tích mẫu thiết kế' : 'Phân tích ảnh'}</h2>
-        <ImageDrop value={image} onChange={setImage} hint={mode === 'thiet-ke' ? 'Đưa ảnh mẫu thiết kế (poster, banner, ảnh bìa).' : 'Đưa ảnh cần phân tích.'} />
+        <ImageDrop
+          value={image}
+          onChange={setImage}
+          hint={mode === 'thiet-ke' ? 'Đưa ảnh mẫu thiết kế (poster, banner, ảnh bìa).' : 'Đưa ảnh cần phân tích.'}
+        />
         <label className={label}>
           Cần chú ý thêm (không bắt buộc)
           <input
@@ -218,11 +224,20 @@ export function AnalyzePanel({
         </div>
         <ModelPicker task="phan_tich" value={choice} onChange={setChoice} />
         {busy ? (
-          <button type="button" onClick={busy.handle.stop} className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger">
+          <button
+            type="button"
+            onClick={busy.handle.stop}
+            className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger"
+          >
             Dừng ({busy.chars} ký tự)
           </button>
         ) : (
-          <button type="button" disabled={!image} onClick={() => void run()} className="rounded-lg bg-accent px-3 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50">
+          <button
+            type="button"
+            disabled={!image}
+            onClick={() => void run()}
+            className="rounded-lg bg-accent px-3 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+          >
             Phân tích
           </button>
         )}
@@ -234,8 +249,18 @@ export function AnalyzePanel({
             <p className="text-[11px] leading-relaxed text-muted">
               Ở chế độ Đăng nhập, chọn mẫu lệnh Phân tích ảnh, tự đính ảnh vào khung chat rồi gửi. Chép câu trả lời (khối JSON) dán vào đây.
             </p>
-            <textarea rows={4} value={pasted} onChange={(e) => setPasted(e.target.value)} className="w-full rounded-lg border border-line bg-surface p-2 font-mono text-[11px]" />
-            <button type="button" disabled={!pasted.trim()} onClick={usePasted} className="self-start rounded-lg border border-line px-3 py-1 text-[12px] font-semibold hover:border-accent disabled:opacity-50">
+            <textarea
+              rows={4}
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+              className="w-full rounded-lg border border-line bg-surface p-2 font-mono text-[11px]"
+            />
+            <button
+              type="button"
+              disabled={!pasted.trim()}
+              onClick={usePasted}
+              className="self-start rounded-lg border border-line px-3 py-1 text-[12px] font-semibold hover:border-accent disabled:opacity-50"
+            >
               Đọc kết quả
             </button>
           </div>
@@ -244,12 +269,19 @@ export function AnalyzePanel({
           <section className="mt-1 flex flex-col gap-1">
             <h3 className="text-[12px] font-semibold text-muted">Đã phân tích ({analyses.length})</h3>
             {analyses.map((a) => (
-              <div key={a.id} className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 ${a.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}>
+              <div
+                key={a.id}
+                className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 ${a.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}
+              >
                 {a.thumb ? <img src={a.thumb} alt="" className="h-8 w-8 rounded object-cover" /> : null}
                 <button type="button" onClick={() => setActive(mode, a.id)} className="min-w-0 flex-1 truncate text-left text-[12px]">
                   {a.description.slice(0, 80)}
                 </button>
-                <button type="button" onClick={() => remove(a.id)} className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger">
+                <button
+                  type="button"
+                  onClick={() => remove(a.id)}
+                  className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger"
+                >
                   Xóa
                 </button>
               </div>
@@ -275,9 +307,12 @@ export function AnalyzePanel({
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
-            <p className="text-[14px] font-semibold">{mode === 'thiet-ke' ? 'Đưa một mẫu thiết kế anh thích rồi bấm Phân tích' : 'Đưa một ảnh rồi bấm Phân tích'}</p>
+            <p className="text-[14px] font-semibold">
+              {mode === 'thiet-ke' ? 'Đưa một mẫu thiết kế anh thích rồi bấm Phân tích' : 'Đưa một ảnh rồi bấm Phân tích'}
+            </p>
             <p className="max-w-md text-[12px] leading-relaxed text-muted">
-              AI trả về mô tả chi tiết, bảng màu, chữ có trong ảnh{mode === 'thiet-ke' ? ', bố cục, kiểu chữ' : ''} và prompt tiếng Anh để tạo lại bằng AI. Cần model đọc được ảnh: GPT hoặc Gemini.
+              AI trả về mô tả chi tiết, bảng màu, chữ có trong ảnh{mode === 'thiet-ke' ? ', bố cục, kiểu chữ' : ''} và prompt tiếng Anh để tạo lại bằng AI. Cần
+              model đọc được ảnh: GPT hoặc Gemini.
             </p>
           </div>
         )}

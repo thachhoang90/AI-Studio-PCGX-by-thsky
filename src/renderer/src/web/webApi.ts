@@ -26,6 +26,8 @@ import type { AppApi } from '../../../preload/api'
 import { PASSPHRASE_MIN } from './vault'
 import { WebAiStore } from './webAiStore'
 import { webCodeApi } from './webCode'
+import { webFontsApi } from './webFonts'
+import { webNovelsApi } from './webNovels'
 import { WebLedger, WebLibrary } from './webStores'
 
 // Bản web: dựng cùng bộ lệnh window.api như app Windows, nhưng chạy ngay trong trình duyệt.
@@ -416,6 +418,8 @@ export function createWebApi(): AppApi {
       }
     },
     code: webCodeApi,
+    fonts: webFontsApi,
+    novels: webNovelsApi,
     storage: {
       scan: async (): Promise<StorageReport> => {
         await ready()

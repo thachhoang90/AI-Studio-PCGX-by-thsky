@@ -34,6 +34,7 @@ export const TARGETS = [
   { id: 'gemini', label: 'Gemini' },
   { id: 'gpt-image', label: 'GPT Image' },
   { id: 'midjourney', label: 'Midjourney' },
+  { id: 'grok', label: 'Grok Imagine' },
   { id: 'chung', label: 'Dùng chung' }
 ] as const
 export type TargetModel = (typeof TARGETS)[number]['id']
@@ -73,6 +74,7 @@ const TARGET_HINT: Record<TargetModel, string> = {
   gemini: 'Target model: Gemini image generation. State the aspect ratio in words at the end of the prompt.',
   'gpt-image': 'Target model: GPT Image. State the aspect ratio in words at the end of the prompt.',
   midjourney: 'Target model: Midjourney. End the final prompt and each variant with the parameter --ar <ratio>.',
+  grok: 'Target model: Grok Imagine (xAI). Write natural descriptive sentences and state the aspect ratio in words at the end of the prompt.',
   chung: 'Target: any image model. State the aspect ratio in words at the end of the prompt.'
 }
 

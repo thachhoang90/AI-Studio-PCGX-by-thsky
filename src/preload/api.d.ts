@@ -3,6 +3,8 @@ import type { ChatCommand, ChatViewState, PaneRect, VendorId } from '../shared/c
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
 
 import type { LedgerEntry, ModelPrice, PriceTable } from '../shared/cost'
+import type { FontAck, FontAddResult, FontEntry, FontPatch } from '../shared/fonts'
+import type { Novel, NovelMeta } from '../shared/novel'
 import type { LibraryItem, LibraryState, Project, TextItemInput } from '../shared/library'
 import type { AskImage } from '../shared/ai'
 
@@ -90,6 +92,21 @@ export interface AppApi {
     clear: () => Promise<Ack>
   }
   code: CodeApi
+  /** Viết tiểu thuyết (bản 1.2.2): mỗi truyện lưu riêng. */
+  novels: {
+    list: () => Promise<NovelMeta[]>
+    load: (id: string) => Promise<Novel | null>
+    save: (novel: Novel) => Promise<FontAck>
+    remove: (id: string) => Promise<FontAck>
+  }
+  /** Font chữ quy định cho tab Thiết kế (bản 1.2.2). */
+  fonts: {
+    list: () => Promise<FontEntry[]>
+    add: (fileName: string, bytes: Uint8Array) => Promise<FontAddResult>
+    update: (id: string, patch: FontPatch) => Promise<FontAck>
+    remove: (id: string) => Promise<FontAck>
+    data: (id: string) => Promise<Uint8Array | null>
+  }
   /** Thư mục lưu (chỉ app Windows) và dọn dung lượng (cả hai bản). */
   storage: {
     folders?: () => Promise<FolderInfo[]>
@@ -103,7 +120,7 @@ export interface AppApi {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>
   }
-  /** Ctrl+1..8 bấm khi con trỏ đang ở trong khung chat. */
+  /** Ctrl+1..9 bấm khi con trỏ đang ở trong khung chat. */
   onShortcut: (listener: (key: string) => void) => () => void
 }
 

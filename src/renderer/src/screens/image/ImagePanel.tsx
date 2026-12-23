@@ -5,6 +5,7 @@ import { GEMINI_IMAGE_MODELS, IMAGE_COUNT_MAX, REF_IMAGES_MAX, isImageAspect } f
 import { dataUrlToBlob, imageToAsk } from '../../lib/image'
 import { useAi } from '../../store/ai'
 import { useImageGen } from '../../store/imageGen'
+import { fontSuffixFor, useFonts } from '../../store/fonts'
 import { useLibrary } from '../../store/library'
 import { usePromptTool } from '../../store/promptTool'
 import { useUi } from '../../store/ui'
@@ -48,7 +49,8 @@ function ResultCard({ id, onVary, onView }: { id: string; onVary: (id: string) =
 }
 
 /** Tạo ảnh bằng Gemini từ prompt (vừa chuẩn hoá hoặc anh tự viết), lưu tự động vào Thư viện. */
-export function ImagePanel(): React.JSX.Element {
+export function ImagePanel({ design = false }: { design?: boolean }): React.JSX.Element {
+  const fontsOn = useFonts((s) => s.onlyListed && s.fonts.length > 0)
   const g = useImageGen()
   const aspect = usePromptTool((s) => s.aspect)
   const setAspect = usePromptTool((s) => s.setInput)
@@ -101,9 +103,11 @@ export function ImagePanel(): React.JSX.Element {
     setError('')
     setNote('')
     try {
+      // Tab Thiết kế, công tắc font quy định bật: thêm dòng kiểu chữ nếu prompt chưa nhắc tới font nào trong danh sách.
+      const suffix = design ? fontSuffixFor(prompt) : ''
       const r = await window.api.images.generate({
         model: g.model,
-        prompt,
+        prompt: suffix ? `${prompt.trim()}\n${suffix}` : prompt,
         aspect,
         count: g.count,
         refs: useRefs.map((x) => x.image)
@@ -111,6 +115,7 @@ export function ImagePanel(): React.JSX.Element {
       if (!r.ok) return setError(r.error)
       g.addRecent(r.items.map((i) => i.id))
       void refreshLibrary()
+      void useLibrary.getState().refreshCost()
       setNote(`Đã tạo ${r.items.length} ảnh, đã lưu vào Thư viện.${r.errors.length ? ` Có ảnh lỗi: ${r.errors[0]}` : ''}`)
     } finally {
       setBusy(false)
@@ -159,6 +164,11 @@ export function ImagePanel(): React.JSX.Element {
           </button>
         ) : null}
       </div>
+      {design && fontsOn ? (
+        <p className="text-[12px] text-muted">
+          Font quy định đang bật: nếu prompt chưa nêu font nào trong danh sách, app tự thêm một dòng kiểu chữ khi tạo ảnh.
+        </p>
+      ) : null}
       <textarea
         id="image-prompt"
         rows={4}

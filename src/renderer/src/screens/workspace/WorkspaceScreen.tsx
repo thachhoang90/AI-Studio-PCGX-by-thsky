@@ -6,6 +6,7 @@ import { DesignScreen } from '../design/DesignScreen'
 import { useWorkspace } from '../../store/workspace'
 import { PromptToolScreen } from '../prompt/PromptToolScreen'
 import { ScriptApiScreen } from '../script/ScriptApiScreen'
+import { NovelScreen } from '../novel/NovelScreen'
 import { ApiView } from './ApiView'
 import { InboxPanel } from './InboxPanel'
 import { LoginView } from './LoginView'
@@ -68,6 +69,8 @@ export function WorkspaceScreen({ section, workspace }: { section: Section; work
         <div className="flex min-h-0 flex-1">
           {hasApi() && workspace === 'kich-ban' ? (
             <ScriptApiScreen />
+          ) : hasApi() && workspace === 'tieu-thuyet' ? (
+            <NovelScreen />
           ) : hasApi() && workspace === 'tao-anh' ? (
             <PromptToolScreen />
           ) : hasApi() && workspace === 'thiet-ke' ? (

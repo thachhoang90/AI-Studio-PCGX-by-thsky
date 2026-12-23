@@ -115,7 +115,17 @@ describe('đọc kết quả', () => {
 describe('thiết lập', () => {
   it('mặc định có sẵn KingOfAPI', () => {
     expect(defaultAiSettings().relays.map((r) => r.id)).toEqual([KINGOFAPI_ID])
-    expect(allConnections(defaultAiSettings().relays)).toHaveLength(4)
+    expect(allConnections(defaultAiSettings().relays)).toHaveLength(5)
+  })
+
+  it('Grok (xAI): kiểu OpenAI, max_tokens, chỉ lấy model grok chữ', () => {
+    const xai = OFFICIAL.find((c) => c.id === 'xai')!
+    expect(xai.baseUrl).toBe('https://api.x.ai/v1')
+    const ask = buildAsk(xai, 'xai-test-key-123', 'grok-4', { prompt: 'chào', maxTokens: 50 })
+    expect(ask.url).toBe('https://api.x.ai/v1/chat/completions')
+    expect(JSON.parse(ask.body!)).toMatchObject({ max_tokens: 50 })
+    const models = parseModels(xai, { data: [{ id: 'grok-4' }, { id: 'grok-imagine-image' }, { id: 'gpt-x' }] })
+    expect(models.map((m) => m.id)).toEqual(['grok-4'])
   })
 
   it('bỏ giá trị sai khi đọc file', () => {

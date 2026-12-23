@@ -86,7 +86,15 @@ export async function moveLibrary(from: string, to: string): Promise<void> {
     const b = (await readdir(join(to, 'anh'))).length
     if (b < a) throw new Error('Chép ảnh sang thư mục mới chưa đủ, dữ liệu cũ vẫn giữ nguyên.')
   }
+  // Tiểu thuyết (bản 1.2.2) nằm trong thư mục Thư viện, chuyển cùng.
+  if (await exists(join(from, 'tieu-thuyet'))) {
+    await cp(join(from, 'tieu-thuyet'), join(to, 'tieu-thuyet'), { recursive: true, errorOnExist: false, force: true })
+    const a = (await readdir(join(from, 'tieu-thuyet'))).length
+    const b = (await readdir(join(to, 'tieu-thuyet'))).length
+    if (b < a) throw new Error('Chép tiểu thuyết sang thư mục mới chưa đủ, dữ liệu cũ vẫn giữ nguyên.')
+  }
   await rm(join(from, 'anh'), { recursive: true, force: true })
+  await rm(join(from, 'tieu-thuyet'), { recursive: true, force: true })
   await rm(join(from, 'thu-vien.json'), { force: true })
   if (await isEmptyDir(from)) await rm(from, { recursive: true, force: true })
 }

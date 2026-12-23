@@ -34,7 +34,7 @@ export interface IdeaSet {
 }
 
 export type ImageTab = 'prompt' | 'image' | 'analyze'
-export type DesignTab = 'mau' | 'y-tuong' | 'image'
+export type DesignTab = 'mau' | 'y-tuong' | 'image' | 'font'
 
 const MAX = 20
 
@@ -176,7 +176,7 @@ export const useDesign = create<DesignState>()(
           remakeInput: { ...DEFAULT_REMAKE, ...(p.remakeInput && typeof p.remakeInput === 'object' ? p.remakeInput : {}) },
           brief,
           imageTab: p.imageTab === 'image' || p.imageTab === 'analyze' ? p.imageTab : 'prompt',
-          designTab: p.designTab === 'y-tuong' || p.designTab === 'image' ? p.designTab : 'mau'
+          designTab: p.designTab === 'y-tuong' || p.designTab === 'image' || p.designTab === 'font' ? p.designTab : 'mau'
         }
       }
     }

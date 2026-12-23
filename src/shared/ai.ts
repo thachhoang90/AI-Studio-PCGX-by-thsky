@@ -1,4 +1,4 @@
-// Kết nối API: 3 hãng chính thức và các bên trung gian (như KingOfAPI).
+// Kết nối API: 4 hãng chính thức và các bên trung gian (như KingOfAPI).
 // Phần này chỉ dựng yêu cầu HTTP và đọc kết quả, không gửi gì và không phụ thuộc Electron,
 // để chạy bài thử tự động. Việc gửi nằm ở tiến trình chính (src/main/aiClient.ts).
 
@@ -46,6 +46,16 @@ export const OFFICIAL: readonly Connection[] = [
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     keyPage: 'https://aistudio.google.com/apikey',
     keyHint: 'AIza...'
+  },
+  {
+    // Bản 1.2.2: Grok của xAI, kiểu API giống OpenAI. Để trống khóa nếu chưa có.
+    id: 'xai',
+    name: 'xAI (Grok)',
+    kind: 'official',
+    compat: 'openai',
+    baseUrl: 'https://api.x.ai/v1',
+    keyPage: 'https://console.x.ai',
+    keyHint: 'xai-...'
   }
 ]
 
@@ -289,8 +299,9 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
             : m.text
         })
       }
-      // OpenAI chính thức dùng max_completion_tokens; bên trung gian quen với max_tokens.
-      const limit = conn.kind === 'official' ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }
+      // OpenAI chính thức dùng max_completion_tokens; xAI và bên trung gian quen với max_tokens.
+      const isOpenAi = conn.id === 'openai'
+      const limit = isOpenAi ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }
       return {
         url: `${conn.baseUrl}/chat/completions`,
         method: 'POST',
@@ -300,7 +311,7 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
           messages: out,
           ...limit,
           ...(stream ? { stream: true } : {}),
-          // Xin số token ở mẩu cuối để ghi sổ chi phí; chỉ gửi cho OpenAI chính thức vì bên trung gian có thể không nhận ô này.
+          // Xin số token ở mẩu cuối để ghi sổ chi phí; gửi cho hãng chính thức (OpenAI, xAI), bên trung gian có thể không nhận ô này.
           ...(stream && conn.kind === 'official' ? { stream_options: { include_usage: true } } : {})
         })
       }
@@ -468,7 +479,8 @@ export function parseModels(conn: Connection, data: unknown): ModelInfo[] {
       const m = asObject(item)
       if (!m || typeof m['id'] !== 'string') continue
       const id = m['id']
-      if (conn.kind === 'official' && conn.compat === 'openai' && (!/^(gpt-|o\d|chatgpt-)/.test(id) || OPENAI_SKIP.test(id))) continue
+      if (conn.id === 'openai' && (!/^(gpt-|o\d|chatgpt-)/.test(id) || OPENAI_SKIP.test(id))) continue
+      if (conn.id === 'xai' && (!/^grok/.test(id) || /(image|imagine|video|embed)/.test(id))) continue
       const category = typeof m['category'] === 'string' && /^[a-z0-9 _-]{1,20}$/i.test(m['category']) ? m['category'] : undefined
       out.push(category ? { id, category } : { id })
     }
@@ -550,10 +562,11 @@ export function describeHttpError(conn: Connection, status: number, data: unknow
 // ---------- Việc dùng AI và thiết lập ----------
 
 /** Các việc dùng khóa API; mỗi việc chọn một kết nối và một model. */
-export type AiTask = 'kich_ban' | 'chuan_hoa' | 'phan_tich' | 'code'
+export type AiTask = 'kich_ban' | 'tieu_thuyet' | 'chuan_hoa' | 'phan_tich' | 'code'
 
 export const AI_TASKS: readonly { id: AiTask; label: string; note: string }[] = [
   { id: 'kich_ban', label: 'Viết kịch bản', note: 'tab Viết kịch bản' },
+  { id: 'tieu_thuyet', label: 'Viết tiểu thuyết', note: 'tab Viết tiểu thuyết; nên dùng model mạnh về văn (Claude Opus, Sonnet)' },
   { id: 'chuan_hoa', label: 'Chuẩn hoá prompt ảnh', note: 'tab Tạo ảnh' },
   { id: 'phan_tich', label: 'Phân tích ảnh, thiết kế', note: 'Phân tích ảnh và tab Thiết kế; cần model đọc được ảnh (GPT, Gemini)' },
   { id: 'code', label: 'Trợ lý code', note: 'tab Trợ lý code' }
@@ -566,6 +579,7 @@ export function isAiTask(value: unknown): value is AiTask {
 /** Model gợi ý cho từng việc khi anh chưa chọn (anh chốt: thử Claude Sonnet và GPT Sol rồi chọn). */
 export const PREFERRED_MODELS: Record<AiTask, readonly string[]> = {
   kich_ban: ['claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol'],
+  tieu_thuyet: ['claude-opus-5-5', 'claude-sonnet-5-5', 'gpt-6.1-sol'],
   chuan_hoa: ['claude-sonnet-5-5', 'gpt-6.1-sol', 'claude-haiku-5-5'],
   phan_tich: ['gpt-6.1-sol', 'gemini-3-pro', 'gemini-3.1-pro', 'claude-sonnet-5-5'],
   code: ['claude-sonnet-5-5', 'gpt-6.1-sol', 'gpt-6.2-sol']
@@ -584,7 +598,7 @@ export interface AiSettings {
 }
 
 export function defaultAiSettings(): AiSettings {
-  return { relays: [kingOfApiPreset()], models: {}, tasks: { kich_ban: null, chuan_hoa: null, phan_tich: null, code: null } }
+  return { relays: [kingOfApiPreset()], models: {}, tasks: { kich_ban: null, tieu_thuyet: null, chuan_hoa: null, phan_tich: null, code: null } }
 }
 
 function parseRelay(value: unknown): RelayConfig | null {
@@ -679,7 +693,7 @@ export interface StreamTarget {
 }
 
 /** Trần token theo việc. Bên trung gian giữ tiền ví theo trần này, nên không đặt quá cao. */
-export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, chuan_hoa: 3000, phan_tich: 6000, code: 16000 }
+export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, tieu_thuyet: 16000, chuan_hoa: 3000, phan_tich: 6000, code: 16000 }
 export type AddRelayResult = AiResult<{ id: string }>
 
 export interface RelayInput {

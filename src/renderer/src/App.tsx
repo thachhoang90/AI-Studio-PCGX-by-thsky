@@ -24,14 +24,14 @@ export default function App(): React.JSX.Element {
     void getAppInfo().then(setInfo)
   }, [])
 
-  // Ctrl+1..8 chuyển mục, theo thứ tự trên thanh bên trái.
+  // Ctrl+1..9 chuyển mục, theo thứ tự trên thanh bên trái.
   useEffect(() => {
     const go = (key: string): void => {
       const target = SECTIONS[Number(key) - 1]
       if (target) setSection(target.id)
     }
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-8]$/.test(e.key)) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-9]$/.test(e.key)) {
         e.preventDefault()
         go(e.key)
       }

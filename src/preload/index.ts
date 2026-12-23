@@ -80,6 +80,19 @@ const api: AppApi = {
     saveChat: (id, turns) => ipcRenderer.invoke('code:saveChat', id, turns),
     reveal: (id) => ipcRenderer.invoke('code:reveal', id)
   },
+  novels: {
+    list: () => ipcRenderer.invoke('novels:list'),
+    load: (id) => ipcRenderer.invoke('novels:load', id),
+    save: (novel) => ipcRenderer.invoke('novels:save', novel),
+    remove: (id) => ipcRenderer.invoke('novels:remove', id)
+  },
+  fonts: {
+    list: () => ipcRenderer.invoke('fonts:list'),
+    add: (fileName, bytes) => ipcRenderer.invoke('fonts:add', fileName, bytes),
+    update: (id, patch) => ipcRenderer.invoke('fonts:update', id, patch),
+    remove: (id) => ipcRenderer.invoke('fonts:remove', id),
+    data: (id) => ipcRenderer.invoke('fonts:data', id)
+  },
   storage: {
     folders: () => ipcRenderer.invoke('storage:folders'),
     pick: (kind) => ipcRenderer.invoke('storage:pick', kind),
