@@ -1,7 +1,7 @@
-// Chat đăng nhập: trang chat chính chủ của ChatGPT, Claude, Gemini, Grok nhúng trong app.
+// Chat đăng nhập: trang chat chính chủ của ChatGPT, Claude, Gemini, Grok, Muse nhúng trong app.
 // Lấy từ AI Cartoon maker. Dùng chung cho tiến trình chính và giao diện, không phụ thuộc Electron.
 
-export type VendorId = 'chatgpt' | 'claude' | 'gemini' | 'grok'
+export type VendorId = 'chatgpt' | 'claude' | 'gemini' | 'grok' | 'muse'
 
 export interface Vendor {
   id: VendorId
@@ -42,6 +42,14 @@ export const VENDORS: readonly Vendor[] = [
     homeUrl: 'https://grok.com/',
     partition: 'persist:chat-grok',
     siteDomains: ['grok.com', 'x.ai', 'x.com', 'twitter.com']
+  },
+  {
+    // Bản 1.2.4: Muse, trợ lý AI của Meta (trang web muse.ai theo tin của Meta, 9/2026). Đăng nhập bằng tài khoản Meta.
+    id: 'muse',
+    name: 'Muse',
+    homeUrl: 'https://muse.ai/',
+    partition: 'persist:chat-muse',
+    siteDomains: ['muse.ai', 'meta.ai', 'meta.com', 'facebook.com', 'instagram.com']
   }
 ]
 
@@ -58,13 +66,7 @@ export function getVendor(id: VendorId): Vendor {
 }
 
 /** Trang đăng nhập dùng chung (Google, Apple, Microsoft) hay mở bằng cửa sổ bật lên. */
-export const SIGN_IN_DOMAINS: readonly string[] = [
-  'accounts.google.com',
-  'appleid.apple.com',
-  'login.microsoftonline.com',
-  'login.live.com',
-  'auth.openai.com'
-]
+export const SIGN_IN_DOMAINS: readonly string[] = ['accounts.google.com', 'appleid.apple.com', 'login.microsoftonline.com', 'login.live.com', 'auth.openai.com']
 
 export function hostMatches(host: string, domain: string): boolean {
   const h = host.toLowerCase()
@@ -170,3 +172,158 @@ export interface ChatViewState {
 export function hostOf(url: string): string {
   return parseUrl(url)?.hostname ?? ''
 }
+
+// ---------- Đăng nhập bằng cookie (bản 1.2.4) ----------
+// Khi trang đăng nhập chặn khung nhúng, anh dán cookie lấy từ trình duyệt của chính anh. App chỉ nhận cookie
+// thuộc tên miền của hãng đó và ghi thẳng vào kho cookie của khung chat (mã hóa bằng tài khoản Windows).
+
+export interface CookieSpec {
+  /** Địa chỉ để trình duyệt gắn cookie, ví dụ https://muse.ai/ */
+  url: string
+  name: string
+  value: string
+  /** Có dấu chấm đầu khi cookie dùng cho cả tên miền con. */
+  domain?: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  expirationDate?: number
+  sameSite?: 'unspecified' | 'no_restriction' | 'lax' | 'strict'
+}
+
+export interface CookieParse {
+  cookies: CookieSpec[]
+  /** Số cookie bị bỏ vì không thuộc hãng này hoặc hỏng. */
+  skipped: number
+  error?: string
+}
+
+export const COOKIE_INPUT_MAX = 200_000
+const COOKIE_MAX = 300
+
+function cleanSameSite(v: unknown): CookieSpec['sameSite'] {
+  const t = typeof v === 'string' ? v.toLowerCase() : ''
+  if (t === 'lax') return 'lax'
+  if (t === 'strict') return 'strict'
+  if (t === 'none' || t === 'no_restriction') return 'no_restriction'
+  return undefined
+}
+
+function makeCookie(
+  vendor: Vendor,
+  raw: { name: unknown; value: unknown; domain?: unknown; path?: unknown; secure?: unknown; httpOnly?: unknown; expires?: unknown; sameSite?: unknown }
+): CookieSpec | null {
+  const name = typeof raw.name === 'string' ? raw.name.trim() : ''
+  const value = typeof raw.value === 'string' ? raw.value.trim() : ''
+  if (!name || name.length > 256 || value.length > 8192 || !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name) || /[\u0000-\u001f;]/.test(value)) return null
+  const homeHost = new URL(vendor.homeUrl).hostname
+  const dom = typeof raw.domain === 'string' && raw.domain.trim() ? raw.domain.trim().toLowerCase() : ''
+  const host = (dom || homeHost).replace(/^\./, '')
+  if (!/^[a-z0-9.-]+$/.test(host) || !vendor.siteDomains.some((d) => hostMatches(host, d))) return null
+  const path = typeof raw.path === 'string' && raw.path.startsWith('/') ? raw.path.slice(0, 200) : '/'
+  const exp = typeof raw.expires === 'number' && Number.isFinite(raw.expires) && raw.expires > 0 ? raw.expires : undefined
+  const sameSite = cleanSameSite(raw.sameSite)
+  const name2 = name
+  return {
+    url: `https://${host}${path}`,
+    name: name2,
+    value,
+    ...(dom.startsWith('.') ? { domain: dom } : {}),
+    path,
+    // Cookie đăng nhập của các hãng đều là cookie an toàn (chỉ gửi qua https); tiền tố __Host- không được kèm domain.
+    secure: raw.secure === false && !name2.startsWith('__Secure-') && !name2.startsWith('__Host-') ? false : true,
+    httpOnly: raw.httpOnly === true,
+    ...(exp ? { expirationDate: exp } : {}),
+    ...(sameSite ? { sameSite } : {})
+  }
+}
+
+/**
+ * Đọc cookie anh dán: dạng JSON (xuất từ tiện ích Cookie-Editor, EditThisCookie), dạng cookies.txt (Netscape),
+ * hoặc dạng tiêu đề "tên=giá trị; tên2=giá trị2". Chỉ giữ cookie thuộc tên miền của hãng.
+ */
+export function parseCookieInput(text: string, vendorId: VendorId): CookieParse {
+  const vendor = getVendor(vendorId)
+  const t = text.trim()
+  if (!t) return { cookies: [], skipped: 0, error: 'Chưa dán cookie nào.' }
+  if (t.length > COOKIE_INPUT_MAX) return { cookies: [], skipped: 0, error: 'Nội dung dán quá dài.' }
+  const out: CookieSpec[] = []
+  let skipped = 0
+  const push = (c: CookieSpec | null): void => {
+    if (!c || out.length >= COOKIE_MAX) {
+      skipped++
+      return
+    }
+    const i = out.findIndex((x) => x.name === c.name && x.url === c.url)
+    if (i >= 0) out[i] = c
+    else out.push(c)
+  }
+  if (t.startsWith('[') || t.startsWith('{')) {
+    let data: unknown
+    try {
+      data = JSON.parse(t)
+    } catch {
+      return { cookies: [], skipped: 0, error: 'Không đọc được JSON. Anh chép lại toàn bộ phần xuất cookie.' }
+    }
+    const list = Array.isArray(data)
+      ? data
+      : data && typeof data === 'object' && Array.isArray((data as { cookies?: unknown }).cookies)
+        ? (data as { cookies: unknown[] }).cookies
+        : [data]
+    for (const item of list) {
+      const o = item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : null
+      if (!o) {
+        skipped++
+        continue
+      }
+      push(
+        makeCookie(vendor, {
+          name: o['name'],
+          value: o['value'],
+          domain: o['domain'],
+          path: o['path'],
+          secure: o['secure'],
+          httpOnly: o['httpOnly'],
+          expires: o['expirationDate'] ?? o['expires'],
+          sameSite: o['sameSite']
+        })
+      )
+    }
+  } else if (/^\S+\t(TRUE|FALSE)\t/m.test(t) || t.startsWith('# Netscape')) {
+    for (const line of t.split(/\r?\n/)) {
+      const l = line.replace(/^#HttpOnly_/, 'HTTPONLY ')
+      if (!l.trim() || (l.startsWith('#') && !l.startsWith('HTTPONLY'))) continue
+      const http = l.startsWith('HTTPONLY ')
+      const parts = (http ? l.slice(9) : l).split('\t')
+      if (parts.length < 7) {
+        skipped++
+        continue
+      }
+      const [domain, , path, secure, expires, name, value] = parts
+      push(
+        makeCookie(vendor, {
+          name,
+          value,
+          domain: domain!.startsWith('.') ? domain : `.${domain}`,
+          path,
+          secure: secure === 'TRUE',
+          httpOnly: http,
+          expires: Number(expires)
+        })
+      )
+    }
+  } else {
+    for (const part of t.replace(/^cookie:\s*/i, '').split(/;\s*/)) {
+      const eq = part.indexOf('=')
+      if (eq <= 0) {
+        if (part.trim()) skipped++
+        continue
+      }
+      push(makeCookie(vendor, { name: part.slice(0, eq), value: part.slice(eq + 1), domain: `.${new URL(vendor.homeUrl).hostname.replace(/^www\./, '')}` }))
+    }
+  }
+  if (!out.length) return { cookies: [], skipped, error: `Không có cookie nào thuộc ${vendor.name} (${vendor.siteDomains.join(', ')}).` }
+  return { cookies: out, skipped }
+}
+
+export type CookieImportResult = { ok: true; count: number; skipped: number } | { ok: false; error: string }

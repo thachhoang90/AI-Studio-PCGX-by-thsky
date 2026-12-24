@@ -1,4 +1,4 @@
-// Kết nối API: 4 hãng chính thức và các bên trung gian (như KingOfAPI).
+// Kết nối API: 5 hãng chính thức và các bên trung gian (như KingOfAPI).
 // Phần này chỉ dựng yêu cầu HTTP và đọc kết quả, không gửi gì và không phụ thuộc Electron,
 // để chạy bài thử tự động. Việc gửi nằm ở tiến trình chính (src/main/aiClient.ts).
 
@@ -56,6 +56,17 @@ export const OFFICIAL: readonly Connection[] = [
     baseUrl: 'https://api.x.ai/v1',
     keyPage: 'https://console.x.ai',
     keyHint: 'xai-...'
+  },
+  {
+    // Bản 1.2.4: Muse của Meta qua Meta Model API (tài liệu dev.meta.ai, kiểm ngày 24/12/2026): kiểu OpenAI,
+    // địa chỉ https://api.meta.ai/v1, model như muse-spark-1.3. Để trống khóa nếu chưa có.
+    id: 'meta',
+    name: 'Meta (Muse)',
+    kind: 'official',
+    compat: 'openai',
+    baseUrl: 'https://api.meta.ai/v1',
+    keyPage: 'https://dev.meta.ai/',
+    keyHint: 'khóa từ dev.meta.ai'
   }
 ]
 
@@ -292,10 +303,7 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
         out.push({
           role: m.role,
           content: m.images?.length
-            ? [
-                ...m.images.map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mediaType};base64,${im.data}` } })),
-                { type: 'text', text: m.text }
-              ]
+            ? [...m.images.map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mediaType};base64,${im.data}` } })), { type: 'text', text: m.text }]
             : m.text
         })
       }
@@ -311,8 +319,8 @@ export function buildAsk(conn: Connection, key: string, model: string, req: AskR
           messages: out,
           ...limit,
           ...(stream ? { stream: true } : {}),
-          // Xin số token ở mẩu cuối để ghi sổ chi phí; gửi cho hãng chính thức (OpenAI, xAI), bên trung gian có thể không nhận ô này.
-          ...(stream && conn.kind === 'official' ? { stream_options: { include_usage: true } } : {})
+          // Xin số token ở mẩu cuối để ghi sổ chi phí; chỉ gửi cho OpenAI và xAI, các bên khác có thể không nhận ô này.
+          ...(stream && (conn.id === 'openai' || conn.id === 'xai') ? { stream_options: { include_usage: true } } : {})
         })
       }
     }
@@ -481,6 +489,7 @@ export function parseModels(conn: Connection, data: unknown): ModelInfo[] {
       const id = m['id']
       if (conn.id === 'openai' && (!/^(gpt-|o\d|chatgpt-)/.test(id) || OPENAI_SKIP.test(id))) continue
       if (conn.id === 'xai' && (!/^grok/.test(id) || /(image|imagine|video|embed)/.test(id))) continue
+      if (conn.id === 'meta' && /(image|video|voice|realtime|audio|embed|glimmer)/i.test(id)) continue
       const category = typeof m['category'] === 'string' && /^[a-z0-9 _-]{1,20}$/i.test(m['category']) ? m['category'] : undefined
       out.push(category ? { id, category } : { id })
     }

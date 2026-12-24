@@ -181,3 +181,9 @@ Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model c
 6. Thẻ Font chữ quy định: tải vài font Việt, bật công tắc; quay lại Vẽ bằng mã, vẽ lại: chữ trong ảnh phải đúng các font đó.
 7. Thẻ Theo mẫu có sẵn: phân tích một poster, ghi chữ mới, bấm Vẽ bằng mã. Thẻ Gợi ý ý tưởng: bấm Vẽ bằng mã ở một ý tưởng.
 
+## Bài thử bản 1.2.4
+
+1. Tab Viết kịch bản, chế độ Đăng nhập: thanh khung chat có 5 hãng, bấm Muse. Đăng nhập tài khoản Meta (Facebook hoặc Instagram) ngay trong khung.
+2. Nếu bước 1 không đăng nhập được: mở muse.ai bằng Chrome hoặc Edge, đăng nhập, cài tiện ích Cookie-Editor, bấm Export dạng JSON. Trong app bấm nút Cookie trên thanh khung chat, chọn hãng Muse, dán, bấm Nạp cookie cho Muse. Quay lại khung chat Muse, xem đã vào được chưa.
+3. Cài đặt, Đăng nhập bằng cookie, bấm Xóa cookie của Muse: khung Muse phải đăng xuất.
+4. Có khóa Meta Model API (dev.meta.ai) thì dán ở thẻ Meta (Muse), bấm Lưu và thử, xem danh sách model; chọn muse-spark cho một việc rồi thử viết kịch bản.

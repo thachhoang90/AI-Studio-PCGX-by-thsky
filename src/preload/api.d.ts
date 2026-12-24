@@ -1,5 +1,5 @@
 import type { AppInfo } from '../shared/appInfo'
-import type { ChatCommand, ChatViewState, PaneRect, VendorId } from '../shared/chat'
+import type { ChatCommand, ChatViewState, CookieImportResult, PaneRect, VendorId } from '../shared/chat'
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
 
 import type { LedgerEntry, ModelPrice, PriceTable } from '../shared/cost'
@@ -46,6 +46,9 @@ export interface AppApi {
     command: (vendor: VendorId, cmd: ChatCommand) => Promise<void>
     getStates: () => Promise<ChatViewState[]>
     onState: (listener: (state: ChatViewState) => void) => () => void
+    /** Bản 1.2.4: đăng nhập bằng cookie dán vào (chỉ app Windows). */
+    importCookies: (vendor: VendorId, text: string) => Promise<CookieImportResult>
+    clearCookies: (vendor: VendorId) => Promise<boolean>
   }
   clipboard: {
     writeText: (text: string) => Promise<boolean>
@@ -77,7 +80,12 @@ export interface AppApi {
     copyImage: (id: string) => Promise<boolean>
     reveal: (id: string) => Promise<boolean>
     /** Lưu ảnh PNG do app vẽ (Vẽ bằng mã, bản 1.2.3) vào Thư viện. */
-    saveImage: (input: { png: Uint8Array; text: string; model: string; aspect: string }) => Promise<{ ok: true; item: LibraryItem } | { ok: false; error: string }>
+    saveImage: (input: {
+      png: Uint8Array
+      text: string
+      model: string
+      aspect: string
+    }) => Promise<{ ok: true; item: LibraryItem } | { ok: false; error: string }>
   }
   projects: {
     create: (name: string) => Promise<{ ok: true; project: Project } | { ok: false; error: string }>

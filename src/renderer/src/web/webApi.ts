@@ -173,7 +173,9 @@ export function createWebApi(): AppApi {
       setLayout: () => undefined,
       command: async () => undefined,
       getStates: async () => [],
-      onState: () => () => undefined
+      onState: () => () => undefined,
+      importCookies: async () => ({ ok: false, error: 'Bản web không nhúng được trang chat nên không dùng cookie.' }),
+      clearCookies: async () => false
     },
     clipboard: {
       writeText: async (text) => {

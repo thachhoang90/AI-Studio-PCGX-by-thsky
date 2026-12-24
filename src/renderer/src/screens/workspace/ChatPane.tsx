@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import { VENDORS, getVendor, hostOf, type ChatCommand, type ChatViewState, type VendorId } from '../../../../shared/chat'
+import { useUi } from '../../store/ui'
 import { IconBack, IconExternal, IconHome, IconReload } from './icons'
 
 interface Props {
@@ -44,6 +45,11 @@ function ToolButton({
 export const ChatPane = forwardRef<HTMLDivElement, Props>(function ChatPane({ vendor, state, onVendorChange }, bodyRef) {
   const name = getVendor(vendor).name
   const run = (cmd: ChatCommand): void => void window.api?.chat.command(vendor, cmd)
+  const setSection = useUi((s) => s.setSection)
+  const toCookie = (): void => {
+    setSection('cai-dat')
+    window.setTimeout(() => document.getElementById('dang-nhap-cookie')?.scrollIntoView({ behavior: 'smooth' }), 300)
+  }
 
   return (
     <section aria-label={`Khung chat ${name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
@@ -62,10 +68,7 @@ export const ChatPane = forwardRef<HTMLDivElement, Props>(function ChatPane({ ve
             </button>
           ))}
         </div>
-        <p
-          className={`ml-2 min-w-0 flex-1 truncate text-[12px] ${state?.error ? 'font-semibold text-danger' : 'text-muted'}`}
-          title={state?.url || undefined}
-        >
+        <p className={`ml-2 min-w-0 flex-1 truncate text-[12px] ${state?.error ? 'font-semibold text-danger' : 'text-muted'}`} title={state?.url || undefined}>
           {state?.loading && !state.error ? <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent" /> : null}
           {statusText(state)}
         </p>
@@ -81,6 +84,14 @@ export const ChatPane = forwardRef<HTMLDivElement, Props>(function ChatPane({ ve
         <ToolButton label="Mở trong trình duyệt" onClick={() => run('external')}>
           <IconExternal />
         </ToolButton>
+        <button
+          type="button"
+          title="Không đăng nhập được trong khung? Đăng nhập bằng cookie ở Cài đặt"
+          onClick={toCookie}
+          className="ml-1 rounded-md px-2 py-1 text-[12px] font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+        >
+          Cookie
+        </button>
       </div>
       <div ref={bodyRef} className="relative min-h-0 flex-1 bg-white">
         <p className="absolute inset-0 grid place-items-center p-6 text-center text-[13px] text-slate-500">Đang mở trang chat của {name}</p>

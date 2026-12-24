@@ -142,5 +142,16 @@ Theo yêu cầu của Mr. Thach:
 - Sửa lỗi Mr. Thach gặp: Phân tích ảnh đang chạy mà chuyển thẻ hay mục thì bị dừng và mất. Nguyên nhân: mỗi màn hình tự dừng việc khi đóng. Nay việc gọi AI chạy ngầm, ảnh đã đưa vào, lựa chọn, lời báo và ô đang gõ được giữ trong lúc app mở. Đã sửa cùng lỗi ở Chuẩn hoá prompt, Tạo ảnh (Gemini), Viết kịch bản, Theo mẫu có sẵn, Gợi ý ý tưởng và Trợ lý code (AI viết xong vẫn ghi file và cuộc trò chuyện, quay lại thì app nạp lại). Viết tiểu thuyết và Vẽ bằng mã vốn chạy ngầm từ đầu.
 - `npm run check` đạt: 102 bài thử tự động. Đã chạy app thật với máy chủ giả: chuyển thẻ và mục giữa lúc Phân tích ảnh đang chạy, quay lại vẫn thấy đang chạy rồi ra kết quả; tương tự với Viết kịch bản và Trợ lý code. Vẽ bằng mã: vẽ, sửa thành bản 2, lưu Thư viện (ảnh PNG đúng font Caladea đã tải lên), vẽ từ ý tưởng; mã script trong câu trả lời bị bỏ.
 
+## 24/12/2026, bản 1.2.4: Muse của Meta
+
+Theo yêu cầu của Mr. Thach (bản 1.2.3 đã phát hành nên Muse vào bản này):
+
+- Chat đăng nhập có thêm Muse (trợ lý AI của Meta, ra mắt 9/2026), hãng thứ 5 cạnh ChatGPT, Claude, Gemini, Grok. Trang mở là muse.ai theo tin của Meta; khung chat cho đăng nhập qua tài khoản Meta, Facebook, Instagram.
+- Thẻ khóa API mới Meta (Muse) trong Cài đặt: Meta Model API, kiểu OpenAI, địa chỉ api.meta.ai/v1, khóa lấy ở dev.meta.ai, model như muse-spark-1.3 (theo tài liệu dev.meta.ai đọc ngày 24/12/2026). App bỏ các model ảnh, video, giọng nói khỏi danh sách viết chữ. Chưa thử với khóa thật; chưa rõ Meta có cấp khóa cho tài khoản ở Việt Nam không. Khung Token đã dùng có thêm dòng Muse.
+- Đăng nhập bằng cookie (Cài đặt, hoặc nút Cookie trên thanh khung chat): dán cookie xuất từ trình duyệt (JSON của Cookie-Editor, EditThisCookie, dạng cookies.txt, hoặc "tên=giá trị; ..."). Tiến trình chính đọc lại và chỉ nhận cookie thuộc tên miền của hãng đã chọn, ghi thẳng vào kho cookie của khung chat hãng đó rồi mở lại trang. Cookie không có hạn được đặt hạn 30 ngày. Nút Xóa cookie đăng xuất khung chat đó. Giao diện ghi rõ cookie cho toàn quyền vào tài khoản và Meta có thể bắt đăng nhập lại hoặc khóa tạm.
+- Bản cài bật mã hóa kho cookie của app bằng tài khoản Windows (cầu chì enableCookieEncryption của Electron), nên cookie dán vào và phiên đăng nhập của cả 5 khung chat không nằm dạng chữ thường trên ổ đĩa. Cookie cũ được mã hóa dần khi trang ghi lại.
+- Bản web không nhúng được khung chat nên không có phần cookie.
+- `npm run check` đạt: 105 bài thử tự động. Đã chạy app thật: khung chat hiện 5 hãng, nút Cookie mở đúng mục Cài đặt, nạp 3 cookie thì nhận 2 (muse.ai, facebook.com), bỏ 1 (tên miền lạ), xóa cookie chạy đúng, cookie nạp vào nằm trong kho cookie của khung Muse.
+
 ## Để sau
 

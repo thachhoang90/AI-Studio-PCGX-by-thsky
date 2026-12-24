@@ -6,6 +6,7 @@ import { ConnectionCard } from './ConnectionCard'
 import { TaskModels } from './TaskModels'
 import { WebCorsProxy, WebVault } from './WebVault'
 import { CleanupSettings, FolderSettings } from './StorageSettings'
+import { CookieLogin } from './CookieLogin'
 
 function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>; hasKingOfApi: boolean }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -27,7 +28,11 @@ function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setOpen((v) => !v)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent"
+        >
           Thêm bên trung gian khác
         </button>
         {!hasKingOfApi ? (
@@ -50,7 +55,11 @@ function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>;
         >
           <label className="flex flex-col text-[12px] font-semibold text-muted">
             Tên
-            <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 rounded-lg border border-line px-2.5 py-1.5 text-[13px] font-normal text-ink" />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 rounded-lg border border-line px-2.5 py-1.5 text-[13px] font-normal text-ink"
+            />
           </label>
           <label className="flex min-w-64 flex-1 flex-col text-[12px] font-semibold text-muted">
             Địa chỉ gốc (https://...)
@@ -64,7 +73,11 @@ function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>;
           </label>
           <label className="flex flex-col text-[12px] font-semibold text-muted">
             Kiểu API
-            <select value={compat} onChange={(e) => setCompat(e.target.value as RelayCompat)} className="mt-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] font-normal text-ink">
+            <select
+              value={compat}
+              onChange={(e) => setCompat(e.target.value as RelayCompat)}
+              className="mt-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] font-normal text-ink"
+            >
               <option value="openai">Kiểu OpenAI</option>
               <option value="anthropic">Kiểu Anthropic</option>
             </select>
@@ -117,10 +130,20 @@ export function SettingsScreen(): React.JSX.Element {
         <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
           {[
             ['khoa-api', 'Khóa API'],
-            ...(isDesktop() ? [['thu-muc-luu', 'Thư mục lưu']] : []),
+            ...(isDesktop()
+              ? [
+                  ['dang-nhap-cookie', 'Đăng nhập bằng cookie'],
+                  ['thu-muc-luu', 'Thư mục lưu']
+                ]
+              : []),
             ['don-dung-luong', 'Dung lượng và dọn dẹp']
           ].map(([id, label]) => (
-            <button key={id} type="button" onClick={() => document.getElementById(id!)?.scrollIntoView({ behavior: 'smooth' })} className="rounded-full border border-line bg-surface px-3 py-1 font-semibold hover:border-accent">
+            <button
+              key={id}
+              type="button"
+              onClick={() => document.getElementById(id!)?.scrollIntoView({ behavior: 'smooth' })}
+              className="rounded-full border border-line bg-surface px-3 py-1 font-semibold hover:border-accent"
+            >
               {label}
             </button>
           ))}
@@ -153,6 +176,8 @@ export function SettingsScreen(): React.JSX.Element {
       </section>
 
       <WebCorsProxy />
+
+      {isDesktop() ? <CookieLogin /> : null}
 
       <FolderSettings />
 

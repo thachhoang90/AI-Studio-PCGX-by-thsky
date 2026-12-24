@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { Ack, AppApi, GenerateInput, GenerateResult, SaveFileKind, SaveFileResult, StreamStart } from './api'
 import type { TextItemInput } from '../shared/library'
 import type { AppInfo } from '../shared/appInfo'
-import type { ChatCommand, ChatViewState, PaneRect, VendorId } from '../shared/chat'
+import type { ChatCommand, ChatViewState, CookieImportResult, PaneRect, VendorId } from '../shared/chat'
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
 
 function listen<T>(channel: string, listener: (value: T) => void): () => void {
@@ -19,7 +19,9 @@ const api: AppApi = {
     setLayout: (rects: PaneRect[]) => ipcRenderer.send('chat:layout', rects),
     command: (vendor: VendorId, cmd: ChatCommand) => ipcRenderer.invoke('chat:command', vendor, cmd) as Promise<void>,
     getStates: () => ipcRenderer.invoke('chat:states') as Promise<ChatViewState[]>,
-    onState: (listener) => listen<ChatViewState>('chat:state', listener)
+    onState: (listener) => listen<ChatViewState>('chat:state', listener),
+    importCookies: (vendor: VendorId, text: string) => ipcRenderer.invoke('chat:importCookies', vendor, text) as Promise<CookieImportResult>,
+    clearCookies: (vendor: VendorId) => ipcRenderer.invoke('chat:clearCookies', vendor) as Promise<boolean>
   },
   clipboard: {
     writeText: (text: string) => ipcRenderer.invoke('clipboard:write', text) as Promise<boolean>,
@@ -35,8 +37,7 @@ const api: AppApi = {
     removeRelay: (id: string) => ipcRenderer.invoke('ai:removeRelay', id) as Promise<AiAck>,
     setTask: (task: AiTask, conn: string, model: string) => ipcRenderer.invoke('ai:setTask', task, conn, model) as Promise<AiAck>,
     quickAsk: (task: AiTask, prompt: string) => ipcRenderer.invoke('ai:quickAsk', task, prompt) as Promise<AskResult>,
-    streamStart: (id: string, target: StreamTarget, request: AskRequest) =>
-      ipcRenderer.invoke('ai:streamStart', id, target, request) as Promise<StreamStart>,
+    streamStart: (id: string, target: StreamTarget, request: AskRequest) => ipcRenderer.invoke('ai:streamStart', id, target, request) as Promise<StreamStart>,
     streamStop: (id: string) => ipcRenderer.invoke('ai:streamStop', id) as Promise<boolean>,
     onStream: (listener) => listen<StreamEvent>('ai:stream', listener)
   },

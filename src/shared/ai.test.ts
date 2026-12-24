@@ -115,7 +115,18 @@ describe('đọc kết quả', () => {
 describe('thiết lập', () => {
   it('mặc định có sẵn KingOfAPI', () => {
     expect(defaultAiSettings().relays.map((r) => r.id)).toEqual([KINGOFAPI_ID])
-    expect(allConnections(defaultAiSettings().relays)).toHaveLength(5)
+    expect(allConnections(defaultAiSettings().relays)).toHaveLength(6)
+  })
+
+  it('Muse (Meta Model API): kiểu OpenAI, không gửi stream_options, bỏ model ảnh và giọng nói', () => {
+    const meta = OFFICIAL.find((c) => c.id === 'meta')!
+    const ask = buildAsk(meta, 'meta-test-key-123', 'muse-spark-1.3', { prompt: 'chào', maxTokens: 50 }, true)
+    expect(ask.url).toBe('https://api.meta.ai/v1/chat/completions')
+    const body = JSON.parse(ask.body!)
+    expect(body).toMatchObject({ model: 'muse-spark-1.3', max_tokens: 50, stream: true })
+    expect(body.stream_options).toBeUndefined()
+    const models = parseModels(meta, { data: [{ id: 'muse-spark-1.3' }, { id: 'muse-image-2.0' }, { id: 'muse-realtime-voice' }] })
+    expect(models.map((m) => m.id)).toEqual(['muse-spark-1.3'])
   })
 
   it('Grok (xAI): kiểu OpenAI, max_tokens, chỉ lấy model grok chữ', () => {

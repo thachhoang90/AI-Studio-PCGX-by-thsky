@@ -28,3 +28,7 @@ nsis:
   # Gỡ app không xóa thư viện ảnh và khóa API đã lưu.
   deleteAppDataOnUninstall: false
 publish: null
+# Bản 1.2.4: mã hóa kho cookie của các khung chat bằng tài khoản Windows (giống cách giữ khóa API),
+# để phiên đăng nhập và cookie anh dán vào không nằm dạng chữ thường trên ổ đĩa.
+electronFuses:
+  enableCookieEncryption: true

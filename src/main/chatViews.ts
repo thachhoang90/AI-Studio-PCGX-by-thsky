@@ -1,20 +1,13 @@
-import {
-  BrowserWindow,
-  Menu,
-  WebContentsView,
-  session,
-  shell,
-  type MenuItemConstructorOptions,
-  type Session,
-  type WebContents
-} from 'electron'
+import { BrowserWindow, Menu, WebContentsView, session, shell, type MenuItemConstructorOptions, type Session, type WebContents } from 'electron'
 import {
   VENDORS,
   decideNavigation,
   decidePopup,
   externalUrlFor,
   getVendor,
+  parseCookieInput,
   type ChatCommand,
+  type CookieImportResult,
   type ChatViewState,
   type PaneRect,
   type VendorId
@@ -268,4 +261,38 @@ export class ChatViews {
     }
     this.views.clear()
   }
+}
+
+// ---------- Đăng nhập bằng cookie (bản 1.2.4) ----------
+// Cookie đi thẳng vào kho cookie của khung chat hãng đó. Bản cài bật mã hóa kho cookie bằng tài khoản Windows
+// (cầu chì enableCookieEncryption trong electron-builder.yml), nên cookie không nằm dạng chữ thường trên ổ đĩa.
+
+const COOKIE_DEFAULT_DAYS = 30
+
+export async function importChatCookies(vendor: VendorId, text: string): Promise<CookieImportResult> {
+  const parsed = parseCookieInput(text, vendor)
+  if (parsed.error) return { ok: false, error: parsed.error }
+  const ses = prepareSession(getVendor(vendor).partition)
+  const fallback = Math.floor(Date.now() / 1000) + COOKIE_DEFAULT_DAYS * 86400
+  let count = 0
+  let skipped = parsed.skipped
+  for (const c of parsed.cookies) {
+    try {
+      // Cookie không có hạn sẽ mất khi tắt app; đặt hạn 30 ngày, trang của hãng tự gia hạn khi anh dùng.
+      await ses.cookies.set({ ...c, expirationDate: c.expirationDate ?? fallback })
+      count++
+    } catch {
+      skipped++
+    }
+  }
+  await ses.cookies.flushStore()
+  if (!count) return { ok: false, error: 'Trình duyệt không nhận cookie nào. Anh xuất lại cookie khi đang đăng nhập.' }
+  return { ok: true, count, skipped }
+}
+
+export async function clearChatCookies(vendor: VendorId): Promise<boolean> {
+  const ses = prepareSession(getVendor(vendor).partition)
+  await ses.clearStorageData({ storages: ['cookies'] })
+  await ses.cookies.flushStore()
+  return true
 }

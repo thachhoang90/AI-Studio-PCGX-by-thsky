@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type IpcMainEven
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { APP_NAME, type AppInfo } from '../shared/appInfo'
-import { isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
+import { COOKIE_INPUT_MAX, isChatCommand, isVendorId, sanitizeRects } from '../shared/chat'
 import { MAX_PASTE_LENGTH } from '../shared/inbox'
 import { registerAiIpc } from './aiIpc'
 import { registerLibraryIpc } from './libraryIpc'
@@ -11,7 +11,7 @@ import { registerFontIpc } from './fontIpc'
 import { registerNovelIpc } from './novelIpc'
 import { exportsDir, registerStorageIpc } from './storageIpc'
 import { flushServices } from './services'
-import { ChatViews } from './chatViews'
+import { ChatViews, clearChatCookies, importChatCookies } from './chatViews'
 
 function isWebUrl(url: string): boolean {
   try {
@@ -27,12 +27,7 @@ let chatViews: ChatViews | null = null
 
 /** Chỉ nhận lệnh từ giao diện của cửa sổ chính, không nhận từ trang chat nhúng. */
 function fromMainWindow(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
-  return (
-    mainWindow !== null &&
-    !mainWindow.isDestroyed() &&
-    event.sender === mainWindow.webContents &&
-    event.senderFrame === mainWindow.webContents.mainFrame
-  )
+  return mainWindow !== null && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents && event.senderFrame === mainWindow.webContents.mainFrame
 }
 
 function createWindow(): void {
@@ -102,6 +97,23 @@ ipcMain.handle('chat:command', (event, vendor: unknown, cmd: unknown) => {
 
 ipcMain.handle('chat:states', (event) => (fromMainWindow(event) ? (chatViews?.states() ?? []) : []))
 
+// Đăng nhập bằng cookie: tiến trình chính tự đọc và lọc lại cookie, chỉ nhận cookie thuộc tên miền của hãng.
+ipcMain.handle('chat:importCookies', async (event, vendor: unknown, text: unknown) => {
+  if (!fromMainWindow(event) || !isVendorId(vendor) || typeof text !== 'string' || text.length > COOKIE_INPUT_MAX) {
+    return { ok: false, error: 'Yêu cầu không hợp lệ.' }
+  }
+  const res = await importChatCookies(vendor, text)
+  if (res.ok) chatViews?.command(vendor, 'home')
+  return res
+})
+
+ipcMain.handle('chat:clearCookies', async (event, vendor: unknown) => {
+  if (!fromMainWindow(event) || !isVendorId(vendor)) return false
+  const ok = await clearChatCookies(vendor)
+  chatViews?.command(vendor, 'home')
+  return ok
+})
+
 // Khay nhớ: giao diện chỉ gọi khi anh bấm nút chép mẫu hoặc Dán vào Hộp nhận.
 ipcMain.handle('clipboard:write', (event, text: unknown) => {
   if (!fromMainWindow(event) || typeof text !== 'string' || text.length > MAX_PASTE_LENGTH) return false
@@ -116,7 +128,11 @@ registerLibraryIpc(fromMainWindow, () => mainWindow)
 registerCodeIpc(fromMainWindow)
 registerFontIpc(fromMainWindow)
 registerNovelIpc(fromMainWindow)
-registerStorageIpc(fromMainWindow, () => mainWindow, () => chatViews?.reloadAll())
+registerStorageIpc(
+  fromMainWindow,
+  () => mainWindow,
+  () => chatViews?.reloadAll()
+)
 
 // Lưu file anh xuất ra (kịch bản .docx, .md, .txt). Anh chọn nơi lưu trong hộp thoại của Windows.
 const SAVE_FILTERS = {
@@ -130,9 +146,16 @@ const SAVE_FILTERS = {
 
 ipcMain.handle('file:saveAs', async (event, name: unknown, kind: unknown, bytes: unknown) => {
   if (!fromMainWindow(event) || !mainWindow) return { ok: false, error: 'Không được phép' }
-  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt' && kind !== 'zip' && kind !== 'png' && kind !== 'svg') return { ok: false, error: 'Loại file không hợp lệ.' }
+  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt' && kind !== 'zip' && kind !== 'png' && kind !== 'svg')
+    return { ok: false, error: 'Loại file không hợp lệ.' }
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 60_000_000) return { ok: false, error: 'Nội dung file không hợp lệ.' }
-  const base = typeof name === 'string' ? name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : ''
+  const base =
+    typeof name === 'string'
+      ? name
+          .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+          .trim()
+          .slice(0, 80)
+      : ''
   const result = await dialog.showSaveDialog(mainWindow, {
     title: 'Lưu file',
     defaultPath: join(exportsDir(), `${base || 'kich-ban'}.${kind}`),

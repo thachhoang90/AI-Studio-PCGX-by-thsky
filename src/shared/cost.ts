@@ -80,10 +80,11 @@ export function parseModelPrice(model: unknown): { input: number; output: number
   if (!m) return null
   const p = asObject(m['pricing']) ?? asObject(m['price']) ?? m
   const pick = (re: RegExp): number | null => {
-    for (const [k, v] of Object.entries(p)) if (re.test(k)) {
-      const n = num(v)
-      if (n !== null) return n
-    }
+    for (const [k, v] of Object.entries(p))
+      if (re.test(k)) {
+        const n = num(v)
+        if (n !== null) return n
+      }
     return null
   }
   let input = pick(/^(input|prompt)(_price|_cost|_per_1m|_usd)?$|^input_price_per/i)
@@ -219,6 +220,7 @@ const PLATFORMS: readonly { id: string; label: string; color: string; test: RegE
   { id: 'claude', label: 'Claude', color: '#d97757', test: /claude|anthropic/i },
   { id: 'gemini', label: 'Gemini', color: '#4285f4', test: /gemini|imagen|gemma/i },
   { id: 'deepseek', label: 'DeepSeek', color: '#6366f1', test: /deepseek/i },
+  { id: 'muse', label: 'Muse', color: '#ec4899', test: /muse|llama/i },
   { id: 'grok', label: 'Grok', color: '#e2e8f0', test: /grok/i },
   { id: 'glm', label: 'GLM', color: '#0ea5e9', test: /glm|zhipu/i },
   { id: 'qwen', label: 'Qwen', color: '#a855f7', test: /qwen/i }
