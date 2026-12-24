@@ -5,7 +5,9 @@ const MIME: Record<SaveFileKind, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   md: 'text/markdown;charset=utf-8',
   txt: 'text/plain;charset=utf-8',
-  zip: 'application/zip'
+  zip: 'application/zip',
+  png: 'image/png',
+  svg: 'image/svg+xml'
 }
 
 /** Tên file an toàn từ tên kịch bản. */

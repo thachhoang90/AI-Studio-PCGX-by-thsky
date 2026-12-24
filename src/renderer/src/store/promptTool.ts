@@ -83,7 +83,12 @@ export const usePromptTool = create<PromptToolState>()(
       partialize: (s) => ({ description: s.description, style: s.style, aspect: s.aspect, target: s.target, results: s.results, activeId: s.activeId }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PromptToolState>
-        const results = Array.isArray(p.results) ? p.results.map(cleanResult).filter((r): r is PromptResult => r !== null).slice(0, MAX_HISTORY) : []
+        const results = Array.isArray(p.results)
+          ? p.results
+              .map(cleanResult)
+              .filter((r): r is PromptResult => r !== null)
+              .slice(0, MAX_HISTORY)
+          : []
         return {
           ...current,
           description: str(p.description, 4000),

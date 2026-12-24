@@ -7,6 +7,7 @@ import { useAi } from '../../store/ai'
 import { useImageGen } from '../../store/imageGen'
 import { fontSuffixFor, useFonts } from '../../store/fonts'
 import { useLibrary } from '../../store/library'
+import { runPlainJob, useJob, useSessionState } from '../../store/jobs'
 import { usePromptTool } from '../../store/promptTool'
 import { useUi } from '../../store/ui'
 import { ImageThumb, ImageViewer } from '../library/ImageThumb'
@@ -49,6 +50,8 @@ function ResultCard({ id, onVary, onView }: { id: string; onVary: (id: string) =
 }
 
 /** Tạo ảnh bằng Gemini từ prompt (vừa chuẩn hoá hoặc anh tự viết), lưu tự động vào Thư viện. */
+const NO_REFS: Ref[] = []
+
 export function ImagePanel({ design = false }: { design?: boolean }): React.JSX.Element {
   const fontsOn = useFonts((s) => s.onlyListed && s.fonts.length > 0)
   const g = useImageGen()
@@ -59,10 +62,11 @@ export function ImagePanel({ design = false }: { design?: boolean }): React.JSX.
   const refreshAi = useAi((s) => s.refresh)
   const refreshLibrary = useLibrary((s) => s.refresh)
   const setSection = useUi((s) => s.setSection)
-  const [refs, setRefs] = useState<Ref[]>([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
+  // Ảnh tham chiếu, lời báo và việc đang tạo ảnh giữ ngoài màn hình (bản 1.2.3): chuyển thẻ hay mục rồi quay lại vẫn còn.
+  const [refs, setRefs] = useSessionState<Ref[]>('tao-anh:tham-chieu', NO_REFS)
+  const busy = useJob('tao-anh') !== null
+  const [error, setError] = useSessionState('tao-anh:loi', '')
+  const [note, setNote] = useSessionState('tao-anh:bao', '')
   const [viewing, setViewing] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -98,14 +102,14 @@ export function ImagePanel({ design = false }: { design?: boolean }): React.JSX.
   }
 
   const generate = async (prompt: string, useRefs: Ref[]): Promise<void> => {
-    if (!window.api || !prompt.trim() || !isImageAspect(aspect)) return
-    setBusy(true)
+    const api = window.api
+    if (!api || !prompt.trim() || !isImageAspect(aspect) || busy) return
     setError('')
     setNote('')
-    try {
+    await runPlainJob('tao-anh', async () => {
       // Tab Thiết kế, công tắc font quy định bật: thêm dòng kiểu chữ nếu prompt chưa nhắc tới font nào trong danh sách.
       const suffix = design ? fontSuffixFor(prompt) : ''
-      const r = await window.api.images.generate({
+      const r = await api.images.generate({
         model: g.model,
         prompt: suffix ? `${prompt.trim()}\n${suffix}` : prompt,
         aspect,
@@ -117,9 +121,7 @@ export function ImagePanel({ design = false }: { design?: boolean }): React.JSX.
       void refreshLibrary()
       void useLibrary.getState().refreshCost()
       setNote(`Đã tạo ${r.items.length} ảnh, đã lưu vào Thư viện.${r.errors.length ? ` Có ảnh lỗi: ${r.errors[0]}` : ''}`)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const vary = async (id: string): Promise<void> => {

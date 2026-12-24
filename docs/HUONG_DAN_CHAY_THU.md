@@ -168,3 +168,16 @@ Khung token và Grok:
 11. Sau vài lần gọi API, xem khung Token đã dùng ở góc dưới thanh bên trái; bấm Tất cả để xem từ trước tới nay.
 12. Tab Viết kịch bản, chế độ Đăng nhập, bấm thẻ Grok, đăng nhập tài khoản SuperGrok của anh.
 13. Có khóa Grok thì dán ở Cài đặt, thẻ xAI (Grok), bấm Lưu và thử; không có thì để trống.
+
+## Bài thử bản 1.2.3
+
+Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model cho Vẽ bằng mã (SVG), nên là Claude Sonnet.
+
+1. Tab Tạo ảnh, Phân tích ảnh: đưa ảnh, bấm Phân tích, rồi bấm ngay sang thẻ Chuẩn hoá prompt và mục Thư viện. Quay lại Phân tích ảnh: vẫn thấy nút Dừng đang đếm ký tự, sau đó ra kết quả; ảnh đã đưa vẫn còn.
+2. Làm tương tự với Viết kịch bản (bấm Viết rồi chuyển mục) và Trợ lý code (gửi yêu cầu rồi chuyển mục).
+3. Tab Thiết kế (Ctrl+5), thẻ Vẽ bằng mã: điền chủ đề, chữ (mỗi dòng một khối), màu, chọn khổ 4:5, bấm Vẽ thiết kế. Xem ảnh, kiểm dấu tiếng Việt.
+4. Gõ yêu cầu sửa (ví dụ: chữ tiêu đề to hơn, nền xanh đậm), bấm Sửa; chuyển qua lại Bản 1, Bản 2.
+5. Tải PNG, Tải SVG, Lưu vào Thư viện; mở Thư viện xem ảnh.
+6. Thẻ Font chữ quy định: tải vài font Việt, bật công tắc; quay lại Vẽ bằng mã, vẽ lại: chữ trong ảnh phải đúng các font đó.
+7. Thẻ Theo mẫu có sẵn: phân tích một poster, ghi chữ mới, bấm Vẽ bằng mã. Thẻ Gợi ý ý tưởng: bấm Vẽ bằng mã ở một ý tưởng.
+

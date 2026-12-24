@@ -4,7 +4,8 @@ import { SCRIPT_KINDS, SCRIPT_SYSTEM, buildEditPrompt, buildScriptPrompt, wordSt
 import { ModelPicker } from '../../components/ModelPicker'
 import { scriptToDocx } from '../../lib/docx'
 import { saveFile } from '../../lib/files'
-import { startStream, type StreamHandle } from '../../lib/stream'
+import type { StreamHandle } from '../../lib/stream'
+import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { copyText } from '../../platform'
 import { useInbox } from '../../store/inbox'
 import { useScripts, type ScriptDoc } from '../../store/scripts'
@@ -45,7 +46,13 @@ function BriefForm({ disabled, onWrite }: { disabled: boolean; onWrite: (brief: 
       </label>
       <label className={label}>
         Chủ đề
-        <textarea rows={3} value={draft.topic} onChange={(e) => setDraft({ topic: e.target.value })} placeholder="3 mẹo giữ ấm cho dân văn phòng mùa đông" className={input} />
+        <textarea
+          rows={3}
+          value={draft.topic}
+          onChange={(e) => setDraft({ topic: e.target.value })}
+          placeholder="3 mẹo giữ ấm cho dân văn phòng mùa đông"
+          className={input}
+        />
       </label>
       <div className="flex gap-2">
         <label className={`${label} w-28`}>
@@ -63,7 +70,13 @@ function BriefForm({ disabled, onWrite }: { disabled: boolean; onWrite: (brief: 
       </label>
       <label className={label}>
         Ghi chú thêm
-        <textarea rows={2} value={draft.notes} onChange={(e) => setDraft({ notes: e.target.value })} placeholder="có một câu hỏi tương tác ở giữa video" className={input} />
+        <textarea
+          rows={2}
+          value={draft.notes}
+          onChange={(e) => setDraft({ notes: e.target.value })}
+          placeholder="có một câu hỏi tương tác ở giữa video"
+          className={input}
+        />
       </label>
       <button
         type="submit"
@@ -87,7 +100,10 @@ function ScriptList({ disabled }: { disabled: boolean }): React.JSX.Element | nu
       <h2 className="text-[13px] font-semibold">Kịch bản đã viết ({docs.length})</h2>
       <ul className="flex flex-col gap-1">
         {docs.map((d) => (
-          <li key={d.id} className={`group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${d.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}>
+          <li
+            key={d.id}
+            className={`group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${d.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}
+          >
             <button type="button" disabled={disabled} onClick={() => setActive(d.id)} className="min-w-0 flex-1 text-left disabled:opacity-60">
               <span className="block truncate text-[12px] font-semibold">{d.title}</span>
               <span className="block text-[11px] text-muted">
@@ -152,28 +168,32 @@ export function ScriptApiScreen(): React.JSX.Element {
   const setCurrent = useScripts((s) => s.setCurrent)
   const setActive = useScripts((s) => s.setActive)
   const addInbox = useInbox((s) => s.addText)
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [busy, setBusy] = useState<Busy>(null)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
-  const [instruction, setInstruction] = useState('')
-  const busyRef = useRef<Busy>(null)
-  busyRef.current = busy
+  // Model, lời báo, yêu cầu sửa và việc đang viết giữ ngoài màn hình (bản 1.2.3): chuyển mục rồi quay lại vẫn còn.
+  const [choice, setChoice] = useSessionState<TaskChoice | null>('kich-ban:model', null)
+  const job = useJob('kich-ban')
+  const busy: Busy = job?.handle
+    ? { kind: job.meta['kind'] === 'edit' ? 'edit' : 'new', text: job.text, handle: job.handle, docId: job.meta['docId'], instruction: job.meta['instruction'] }
+    : null
+  const [error, setError] = useSessionState('kich-ban:loi', '')
+  const [note, setNote] = useSessionState('kich-ban:bao', '')
+  const [instruction, setInstruction] = useSessionState('kich-ban:sua', '')
 
   const doc = docs.find((d) => d.id === activeId) ?? null
 
-  // Rời màn hình khi đang viết thì dừng lượt gửi.
-  useEffect(() => () => busyRef.current?.handle.stop(), [])
-
   const target = { task: 'kich_ban' as const, ...(choice ? { conn: choice.conn, model: choice.model } : {}) }
 
-  const run = async (kind: 'new' | 'edit', messages: { role: 'user' | 'assistant'; text: string }[], after: (text: string, model: string, stopped: boolean) => void, extra: Partial<NonNullable<Busy>> = {}): Promise<void> => {
+  const run = async (
+    kind: 'new' | 'edit',
+    messages: { role: 'user' | 'assistant'; text: string }[],
+    after: (text: string, model: string, stopped: boolean) => void,
+    extra: Partial<NonNullable<Busy>> = {}
+  ): Promise<void> => {
     setError('')
     setNote('')
-    const handle = startStream(target, { system: SCRIPT_SYSTEM, messages }, (_p, all) => setBusy((b) => (b ? { ...b, text: all } : b)))
-    setBusy({ kind, text: '', handle, ...extra })
-    const r = await handle.done
-    setBusy(null)
+    const meta: Record<string, string> = { kind }
+    if (extra.docId) meta['docId'] = extra.docId
+    if (extra.instruction) meta['instruction'] = extra.instruction
+    const r = await runStreamJob('kich-ban', target, { system: SCRIPT_SYSTEM, messages }, meta)
     if (!r.ok) {
       setError(r.error)
       return
@@ -257,11 +277,18 @@ export function ScriptApiScreen(): React.JSX.Element {
               <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
               <span>{busy.kind === 'new' ? 'Đang viết kịch bản' : `Đang sửa: ${busy.instruction}`}</span>
               <span>{busy.text.length.toLocaleString('vi-VN')} ký tự</span>
-              <button type="button" onClick={busy.handle.stop} className="ml-auto rounded-lg border border-line px-3 py-1 font-semibold text-ink hover:border-danger hover:text-danger">
+              <button
+                type="button"
+                onClick={busy.handle.stop}
+                className="ml-auto rounded-lg border border-line px-3 py-1 font-semibold text-ink hover:border-danger hover:text-danger"
+              >
                 Dừng
               </button>
             </div>
-            <pre aria-live="polite" className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 font-sans text-[14px] leading-relaxed">
+            <pre
+              aria-live="polite"
+              className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 font-sans text-[14px] leading-relaxed"
+            >
               {busy.text || 'Đang chờ model trả lời...'}
             </pre>
           </div>
@@ -282,17 +309,31 @@ export function ScriptApiScreen(): React.JSX.Element {
               ))}
             </div>
             <p className="text-[12px] text-muted">
-              Bản {doc.current + 1}: {current.note}. {current.model}. Khoảng {stats?.words} chữ, đọc mất khoảng {stats && stats.minutes < 1 ? `${Math.max(1, Math.round(stats.minutes * 60))} giây` : `${stats?.minutes} phút`}. Anh sửa thẳng trong khung, app tự lưu.
+              Bản {doc.current + 1}: {current.note}. {current.model}. Khoảng {stats?.words} chữ, đọc mất khoảng{' '}
+              {stats && stats.minutes < 1 ? `${Math.max(1, Math.round(stats.minutes * 60))} giây` : `${stats?.minutes} phút`}. Anh sửa thẳng trong khung, app tự
+              lưu.
             </p>
             <Editor doc={doc} locked={false} />
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void copyText(current.text)} className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent">
+              <button
+                type="button"
+                onClick={() => void copyText(current.text)}
+                className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent"
+              >
                 Chép
               </button>
-              <button type="button" onClick={() => void exportAs('docx')} className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent">
+              <button
+                type="button"
+                onClick={() => void exportAs('docx')}
+                className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent"
+              >
                 Xuất .docx
               </button>
-              <button type="button" onClick={() => void exportAs('md')} className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent">
+              <button
+                type="button"
+                onClick={() => void exportAs('md')}
+                className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold hover:border-accent"
+              >
                 Xuất .md
               </button>
               <button
@@ -320,7 +361,11 @@ export function ScriptApiScreen(): React.JSX.Element {
                 placeholder="Muốn sửa gì? Ví dụ: rút còn 45 giây, mở đầu bằng một câu hỏi"
                 className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-[13px] placeholder:text-muted/70"
               />
-              <button type="submit" disabled={!instruction.trim()} className="rounded-lg bg-accent px-4 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50">
+              <button
+                type="submit"
+                disabled={!instruction.trim()}
+                className="rounded-lg bg-accent px-4 py-2 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+              >
                 Sửa
               </button>
             </form>
@@ -329,7 +374,8 @@ export function ScriptApiScreen(): React.JSX.Element {
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
             <p className="text-[14px] font-semibold">Điền chủ đề ở cột trái rồi bấm Viết kịch bản</p>
             <p className="max-w-md text-[12px] leading-relaxed text-muted">
-              Chữ hiện dần khi model viết. Xong thì anh sửa thẳng trong khung, hoặc gõ yêu cầu sửa bằng lời thường. Mỗi lần sửa là một bản mới, bấm Bản 1, Bản 2 để quay lại.
+              Chữ hiện dần khi model viết. Xong thì anh sửa thẳng trong khung, hoặc gõ yêu cầu sửa bằng lời thường. Mỗi lần sửa là một bản mới, bấm Bản 1, Bản 2
+              để quay lại.
             </p>
           </div>
         )}

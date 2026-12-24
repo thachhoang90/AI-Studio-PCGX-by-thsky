@@ -58,7 +58,14 @@ function isVersion(v: unknown): v is ScriptVersion {
 function cleanBrief(v: unknown): ScriptBrief {
   const o = v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {}
   const s = (k: string): string => (typeof o[k] === 'string' ? (o[k] as string).slice(0, 5000) : '')
-  return { kind: isScriptKind(o.kind) ? o.kind : 'video-ngan', topic: s('topic'), length: s('length'), audience: s('audience'), tone: s('tone'), notes: s('notes') }
+  return {
+    kind: isScriptKind(o.kind) ? o.kind : 'video-ngan',
+    topic: s('topic'),
+    length: s('length'),
+    audience: s('audience'),
+    tone: s('tone'),
+    notes: s('notes')
+  }
 }
 
 function cleanDoc(v: unknown): ScriptDoc | null {
@@ -108,8 +115,7 @@ export const useScripts = create<ScriptsState>()(
             return { ...d, versions, current: versions.length - 1, title: scriptTitle(text, d.title), updatedAt: now }
           })
         })),
-      setCurrent: (id, index) =>
-        set((s) => ({ docs: patchDoc(s.docs, id, (d) => (index >= 0 && index < d.versions.length ? { ...d, current: index } : d)) })),
+      setCurrent: (id, index) => set((s) => ({ docs: patchDoc(s.docs, id, (d) => (index >= 0 && index < d.versions.length ? { ...d, current: index } : d)) })),
       editCurrent: (id, text, now = Date.now()) =>
         set((s) => ({
           docs: patchDoc(s.docs, id, (d) => {
@@ -134,7 +140,12 @@ export const useScripts = create<ScriptsState>()(
       partialize: (s) => ({ docs: s.docs, activeId: s.activeId, draft: s.draft }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ScriptsState>
-        const docs = Array.isArray(p.docs) ? p.docs.map(cleanDoc).filter((d): d is ScriptDoc => d !== null).slice(0, MAX_SCRIPTS) : []
+        const docs = Array.isArray(p.docs)
+          ? p.docs
+              .map(cleanDoc)
+              .filter((d): d is ScriptDoc => d !== null)
+              .slice(0, MAX_SCRIPTS)
+          : []
         const activeId = typeof p.activeId === 'string' && docs.some((d) => d.id === p.activeId) ? p.activeId : null
         return { ...current, docs, activeId, draft: cleanBrief(p.draft) }
       }

@@ -6,6 +6,7 @@ import { useLibrary } from '../../store/library'
 const TASK_LABEL: Record<string, string> = {
   kich_ban: 'Viết kịch bản',
   tieu_thuyet: 'Viết tiểu thuyết',
+  ve_ma: 'Vẽ bằng mã',
   chuan_hoa: 'Chuẩn hoá prompt',
   phan_tich: 'Phân tích ảnh, thiết kế',
   code: 'Trợ lý code',

@@ -50,7 +50,8 @@ const api: AppApi = {
     image: (id: string) => ipcRenderer.invoke('library:image', id) as Promise<string | null>,
     saveImageAs: (id: string) => ipcRenderer.invoke('library:saveImageAs', id) as Promise<Ack>,
     copyImage: (id: string) => ipcRenderer.invoke('library:copyImage', id) as Promise<boolean>,
-    reveal: (id: string) => ipcRenderer.invoke('library:reveal', id) as Promise<boolean>
+    reveal: (id: string) => ipcRenderer.invoke('library:reveal', id) as Promise<boolean>,
+    saveImage: (input) => ipcRenderer.invoke('library:saveImage', input)
   },
   projects: {
     create: (name: string) => ipcRenderer.invoke('project:create', name),

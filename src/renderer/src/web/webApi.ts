@@ -17,6 +17,7 @@ import {
 } from '../../../shared/ai'
 import { AiClient, type Fetcher } from '../../../shared/aiClient'
 import { APP_NAME } from '../../../shared/appInfo'
+import { cleanDrawSave } from '../../../shared/codeDraw'
 import { cleanPrice } from '../../../shared/cost'
 import { isGeminiImageModel, isImageAspect } from '../../../shared/imageGen'
 import type { LibraryItem } from '../../../shared/library'
@@ -74,10 +75,19 @@ const fetcher: Fetcher = async (url, init) => {
   if (headers['anthropic-version']) headers['anthropic-dangerous-direct-browser-access'] = 'true'
   let res: Response
   try {
-    res = await fetch(routeUrl(url, getCorsProxy()), { method: init.method, headers, body: init.body, signal: init.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    res = await fetch(routeUrl(url, getCorsProxy()), {
+      method: init.method,
+      headers,
+      body: init.body,
+      signal: init.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer'
+    })
   } catch (err) {
     if (init.signal.aborted) throw err
-    throw new Error('Trình duyệt không gửi được: mất mạng, hoặc bên kia không cho gọi từ trang web (CORS). Với bên trung gian, đặt địa chỉ chuyển tiếp ở Cài đặt.')
+    throw new Error(
+      'Trình duyệt không gửi được: mất mạng, hoặc bên kia không cho gọi từ trang web (CORS). Với bên trung gian, đặt địa chỉ chuyển tiếp ở Cài đặt.'
+    )
   }
   return {
     status: res.status,
@@ -216,7 +226,10 @@ export function createWebApi(): AppApi {
         if (!isRelayCompat(input.compat)) return { ok: false, error: 'Kiểu API không hợp lệ.' }
         const relays = store.getSettings().relays
         if (relays.length >= MAX_RELAYS) return { ok: false, error: `Tối đa ${MAX_RELAYS} bên trung gian.` }
-        const id = makeRelayId(name, relays.map((x) => x.id))
+        const id = makeRelayId(
+          name,
+          relays.map((x) => x.id)
+        )
         await store.update((st) => {
           st.relays.push({ id, name, compat: input.compat, baseUrl })
         })
@@ -350,7 +363,13 @@ export function createWebApi(): AppApi {
           return false
         }
       },
-      reveal: async () => false
+      reveal: async () => false,
+      saveImage: async (input) => {
+        await ready()
+        const c = cleanDrawSave(input)
+        if (!c) return { ok: false, error: 'Ảnh không hợp lệ.' }
+        return { ok: true, item: await library.addImage(c.png, 'image/png', c.text, c.model, c.aspect) }
+      }
     },
     projects: {
       create: async (name) => {
@@ -430,16 +449,23 @@ export function createWebApi(): AppApi {
         for (const k of await idbKeys('img:')) {
           if (referenced.has(k)) continue
           orphanCount++
-          orphanBytes += ((await idbGet<Blob>(k))?.size ?? 0)
+          orphanBytes += (await idbGet<Blob>(k))?.size ?? 0
         }
         let undoBytes = 0
         const projects = await webCodeApi.list()
         for (const p of projects) undoBytes += JSON.stringify((await idbGet(`code:${p.id}:undo`)) ?? []).length * 2
         const loose = snap.items.filter((i) => i.kind === 'image' && !i.project)
         let looseBytes = 0
-        for (const i of loose) looseBytes += ((await idbGet<Blob>(`img:${i.file}`))?.size ?? 0)
+        for (const i of loose) looseBytes += (await idbGet<Blob>(`img:${i.file}`))?.size ?? 0
         const groups: CleanGroup[] = [
-          { id: 'orphan-images', label: 'Ảnh thừa', detail: 'Ảnh trong bộ nhớ trình duyệt mà không còn mục nào trong Thư viện dùng tới.', bytes: orphanBytes, count: orphanCount, risky: false },
+          {
+            id: 'orphan-images',
+            label: 'Ảnh thừa',
+            detail: 'Ảnh trong bộ nhớ trình duyệt mà không còn mục nào trong Thư viện dùng tới.',
+            bytes: orphanBytes,
+            count: orphanCount,
+            risky: false
+          },
           {
             id: 'code-undo',
             label: 'Lịch sử Hoàn tác của dự án code',
@@ -466,7 +492,12 @@ export function createWebApi(): AppApi {
         const size = new Map((before?.groups ?? []).map((g) => [g.id, g.bytes]))
         let freed = 0
         if (ids.includes('orphan-images')) {
-          const referenced = new Set(library.snapshot().items.filter((i) => i.file).map((i) => `img:${i.file}`))
+          const referenced = new Set(
+            library
+              .snapshot()
+              .items.filter((i) => i.file)
+              .map((i) => `img:${i.file}`)
+          )
           for (const k of await idbKeys('img:')) if (!referenced.has(k)) await idbDel(k)
           freed += size.get('orphan-images') ?? 0
         }
@@ -475,7 +506,10 @@ export function createWebApi(): AppApi {
           freed += size.get('code-undo') ?? 0
         }
         if (ids.includes('loose-images')) {
-          const loose = library.snapshot().items.filter((i) => i.kind === 'image' && !i.project).map((i) => i.id)
+          const loose = library
+            .snapshot()
+            .items.filter((i) => i.kind === 'image' && !i.project)
+            .map((i) => i.id)
           if (loose.length) await library.remove(loose)
           freed += size.get('loose-images') ?? 0
         }
@@ -484,7 +518,14 @@ export function createWebApi(): AppApi {
     },
     files: {
       saveAs: async (name, kind, bytes) => {
-        const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', zip: 'application/zip' }
+        const types = {
+          docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          md: 'text/markdown;charset=utf-8',
+          txt: 'text/plain;charset=utf-8',
+          zip: 'application/zip',
+          png: 'image/png',
+          svg: 'image/svg+xml'
+        }
         download(new Blob([bytes as BlobPart], { type: types[kind] }), `${name}.${kind}`)
         return { ok: true, path: `thư mục Tải về (${name}.${kind})` }
       }

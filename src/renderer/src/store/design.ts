@@ -34,7 +34,7 @@ export interface IdeaSet {
 }
 
 export type ImageTab = 'prompt' | 'image' | 'analyze'
-export type DesignTab = 'mau' | 'y-tuong' | 'image' | 'font'
+export type DesignTab = 'mau' | 'y-tuong' | 'ma' | 'image' | 'font'
 
 const MAX = 20
 
@@ -75,7 +75,12 @@ function str(v: unknown, max: number): string {
 }
 
 function arr(v: unknown, max: number): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 600)).slice(0, max) : []
+  return Array.isArray(v)
+    ? v
+        .filter((x): x is string => typeof x === 'string')
+        .map((x) => x.slice(0, 600))
+        .slice(0, max)
+    : []
 }
 
 function cleanAnalysis(v: unknown): AnalysisResult | null {
@@ -160,11 +165,18 @@ export const useDesign = create<DesignState>()(
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<DesignState>
-        const analyses = (Array.isArray(p.analyses) ? p.analyses : []).map(cleanAnalysis).filter((a): a is AnalysisResult => a !== null).slice(0, MAX)
+        const analyses = (Array.isArray(p.analyses) ? p.analyses : [])
+          .map(cleanAnalysis)
+          .filter((a): a is AnalysisResult => a !== null)
+          .slice(0, MAX)
         const ids = new Set(analyses.map((a) => a.id))
         const pick = (v: unknown): string | null => (typeof v === 'string' && ids.has(v) ? v : null)
-        const remakes = (Array.isArray(p.remakes) ? p.remakes : []).filter((r): r is RemakeResult => !!r && typeof r.id === 'string' && typeof r.prompt === 'string' && !!r.input).slice(0, MAX)
-        const ideaSets = (Array.isArray(p.ideaSets) ? p.ideaSets : []).filter((x): x is IdeaSet => !!x && typeof x.id === 'string' && Array.isArray(x.ideas) && !!x.brief).slice(0, 10)
+        const remakes = (Array.isArray(p.remakes) ? p.remakes : [])
+          .filter((r): r is RemakeResult => !!r && typeof r.id === 'string' && typeof r.prompt === 'string' && !!r.input)
+          .slice(0, MAX)
+        const ideaSets = (Array.isArray(p.ideaSets) ? p.ideaSets : [])
+          .filter((x): x is IdeaSet => !!x && typeof x.id === 'string' && Array.isArray(x.ideas) && !!x.brief)
+          .slice(0, 10)
         const brief = { ...DEFAULT_BRIEF, ...(p.brief && typeof p.brief === 'object' ? p.brief : {}) }
         if (!DESIGN_KINDS.some((k) => k.id === brief.kind)) brief.kind = DEFAULT_BRIEF.kind
         return {
@@ -176,7 +188,7 @@ export const useDesign = create<DesignState>()(
           remakeInput: { ...DEFAULT_REMAKE, ...(p.remakeInput && typeof p.remakeInput === 'object' ? p.remakeInput : {}) },
           brief,
           imageTab: p.imageTab === 'image' || p.imageTab === 'analyze' ? p.imageTab : 'prompt',
-          designTab: p.designTab === 'y-tuong' || p.designTab === 'image' || p.designTab === 'font' ? p.designTab : 'mau'
+          designTab: p.designTab === 'y-tuong' || p.designTab === 'ma' || p.designTab === 'image' || p.designTab === 'font' ? p.designTab : 'mau'
         }
       }
     }

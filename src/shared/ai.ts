@@ -562,13 +562,14 @@ export function describeHttpError(conn: Connection, status: number, data: unknow
 // ---------- Việc dùng AI và thiết lập ----------
 
 /** Các việc dùng khóa API; mỗi việc chọn một kết nối và một model. */
-export type AiTask = 'kich_ban' | 'tieu_thuyet' | 'chuan_hoa' | 'phan_tich' | 'code'
+export type AiTask = 'kich_ban' | 'tieu_thuyet' | 'chuan_hoa' | 'phan_tich' | 've_ma' | 'code'
 
 export const AI_TASKS: readonly { id: AiTask; label: string; note: string }[] = [
   { id: 'kich_ban', label: 'Viết kịch bản', note: 'tab Viết kịch bản' },
   { id: 'tieu_thuyet', label: 'Viết tiểu thuyết', note: 'tab Viết tiểu thuyết; nên dùng model mạnh về văn (Claude Opus, Sonnet)' },
   { id: 'chuan_hoa', label: 'Chuẩn hoá prompt ảnh', note: 'tab Tạo ảnh' },
   { id: 'phan_tich', label: 'Phân tích ảnh, thiết kế', note: 'Phân tích ảnh và tab Thiết kế; cần model đọc được ảnh (GPT, Gemini)' },
+  { id: 've_ma', label: 'Vẽ bằng mã (SVG)', note: 'tab Thiết kế, thẻ Vẽ bằng mã; model chữ nào cũng được, Claude vẽ SVG tốt' },
   { id: 'code', label: 'Trợ lý code', note: 'tab Trợ lý code' }
 ]
 
@@ -582,6 +583,7 @@ export const PREFERRED_MODELS: Record<AiTask, readonly string[]> = {
   tieu_thuyet: ['claude-opus-5-5', 'claude-sonnet-5-5', 'gpt-6.1-sol'],
   chuan_hoa: ['claude-sonnet-5-5', 'gpt-6.1-sol', 'claude-haiku-5-5'],
   phan_tich: ['gpt-6.1-sol', 'gemini-3-pro', 'gemini-3.1-pro', 'claude-sonnet-5-5'],
+  ve_ma: ['claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol'],
   code: ['claude-sonnet-5-5', 'gpt-6.1-sol', 'gpt-6.2-sol']
 }
 
@@ -598,7 +600,7 @@ export interface AiSettings {
 }
 
 export function defaultAiSettings(): AiSettings {
-  return { relays: [kingOfApiPreset()], models: {}, tasks: { kich_ban: null, tieu_thuyet: null, chuan_hoa: null, phan_tich: null, code: null } }
+  return { relays: [kingOfApiPreset()], models: {}, tasks: { kich_ban: null, tieu_thuyet: null, chuan_hoa: null, phan_tich: null, ve_ma: null, code: null } }
 }
 
 function parseRelay(value: unknown): RelayConfig | null {
@@ -693,7 +695,7 @@ export interface StreamTarget {
 }
 
 /** Trần token theo việc. Bên trung gian giữ tiền ví theo trần này, nên không đặt quá cao. */
-export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, tieu_thuyet: 16000, chuan_hoa: 3000, phan_tich: 6000, code: 16000 }
+export const TASK_MAX_TOKENS: Record<AiTask, number> = { kich_ban: 8000, tieu_thuyet: 16000, chuan_hoa: 3000, phan_tich: 6000, ve_ma: 16000, code: 16000 }
 export type AddRelayResult = AiResult<{ id: string }>
 
 export interface RelayInput {

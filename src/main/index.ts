@@ -123,12 +123,14 @@ const SAVE_FILTERS = {
   docx: { name: 'Tài liệu Word', extensions: ['docx'] },
   md: { name: 'Văn bản Markdown', extensions: ['md'] },
   txt: { name: 'Văn bản', extensions: ['txt'] },
-  zip: { name: 'File nén', extensions: ['zip'] }
+  zip: { name: 'File nén', extensions: ['zip'] },
+  png: { name: 'Ảnh PNG', extensions: ['png'] },
+  svg: { name: 'Ảnh SVG', extensions: ['svg'] }
 } satisfies Record<string, { name: string; extensions: string[] }>
 
 ipcMain.handle('file:saveAs', async (event, name: unknown, kind: unknown, bytes: unknown) => {
   if (!fromMainWindow(event) || !mainWindow) return { ok: false, error: 'Không được phép' }
-  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt' && kind !== 'zip') return { ok: false, error: 'Loại file không hợp lệ.' }
+  if (kind !== 'docx' && kind !== 'md' && kind !== 'txt' && kind !== 'zip' && kind !== 'png' && kind !== 'svg') return { ok: false, error: 'Loại file không hợp lệ.' }
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 60_000_000) return { ok: false, error: 'Nội dung file không hợp lệ.' }
   const base = typeof name === 'string' ? name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : ''
   const result = await dialog.showSaveDialog(mainWindow, {

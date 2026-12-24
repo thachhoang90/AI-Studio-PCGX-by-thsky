@@ -1,3 +1,4 @@
+import { cleanDrawSave } from '../shared/codeDraw'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeImage, shell, type IpcMainInvokeEvent } from 'electron'
 import { copyFile, readFile, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -42,7 +43,9 @@ export function registerLibraryIpc(isTrusted: (event: IpcMainInvokeEvent) => boo
     if (!isLibraryKind(o['kind']) || o['kind'] === 'image') return { ok: false, error: 'Loại không hợp lệ.' }
     if (typeof o['text'] !== 'string' || !o['text'].trim()) return { ok: false, error: 'Nội dung trống.' }
     if (o['sourceId'] !== undefined && !isId(o['sourceId'])) return { ok: false, error: 'Mã nguồn không hợp lệ.' }
-    const item = await (await services()).library.upsertText({
+    const item = await (
+      await services()
+    ).library.upsertText({
       kind: o['kind'],
       title: typeof o['title'] === 'string' ? o['title'] : '',
       text: o['text'],
@@ -127,7 +130,11 @@ export function registerLibraryIpc(isTrusted: (event: IpcMainInvokeEvent) => boo
     const item = library.item(id)
     if (!path || !item) return { ok: false, error: 'Không thấy ảnh.' }
     const ext = extname(path)
-    const base = item.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'anh'
+    const base =
+      item.title
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+        .trim()
+        .slice(0, 60) || 'anh'
     const r = await dialog.showSaveDialog(win, {
       title: 'Lưu ảnh',
       defaultPath: join(folderOf('exports'), `${base}${ext}`),
@@ -154,6 +161,13 @@ export function registerLibraryIpc(isTrusted: (event: IpcMainInvokeEvent) => boo
     if (!path) return false
     shell.showItemInFolder(path)
     return true
+  })
+
+  // Vẽ bằng mã (bản 1.2.3): ảnh PNG app vẽ từ SVG, lưu vào Thư viện như ảnh tạo bằng AI.
+  handle<{ ok: true; item: LibraryItem } | { ok: false; error: string }>('library:saveImage', denied, async (input) => {
+    const c = cleanDrawSave(input)
+    if (!c) return { ok: false, error: 'Ảnh không hợp lệ.' }
+    return { ok: true, item: await (await services()).library.addImage(c.png, 'image/png', c.text, c.model, c.aspect) }
   })
 
   handle<GenerateResult>('image:generate', denied, async (input) => {

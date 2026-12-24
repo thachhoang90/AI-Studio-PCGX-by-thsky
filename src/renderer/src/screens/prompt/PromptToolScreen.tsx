@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AskImage, TaskChoice } from '../../../../shared/ai'
 import {
   ASPECTS,
@@ -13,7 +13,7 @@ import {
 } from '../../../../shared/promptTool'
 import { ModelPicker } from '../../components/ModelPicker'
 import { imageToAsk } from '../../lib/image'
-import { startStream, type StreamHandle } from '../../lib/stream'
+import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { copyText } from '../../platform'
 import { useInbox } from '../../store/inbox'
 import { useImageGen } from '../../store/imageGen'
@@ -60,7 +60,11 @@ function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: s
           <h2 className="text-[13px] font-semibold">Prompt tiếng Anh</h2>
           <span className="text-[11px] text-muted">{r.model}</span>
           <div className="ml-auto flex gap-2">
-            <button type="button" onClick={() => onMakeImage(r.prompt)} className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90">
+            <button
+              type="button"
+              onClick={() => onMakeImage(r.prompt)}
+              className="rounded-lg bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent hover:opacity-90"
+            >
               Tạo ảnh từ prompt này
             </button>
             <CopyButton text={r.prompt} />
@@ -147,20 +151,18 @@ function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: s
 
 export function PromptToolScreen(): React.JSX.Element {
   const s = usePromptTool()
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [image, setImage] = useState<{ image: AskImage; preview: string } | null>(null)
-  const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
+  // Ảnh, model, lời báo và việc đang chạy giữ ngoài màn hình (bản 1.2.3): chuyển thẻ hay mục không làm mất.
+  const [choice, setChoice] = useSessionState<TaskChoice | null>('chuan-hoa:model', null)
+  const [image, setImage] = useSessionState<{ image: AskImage; preview: string } | null>('chuan-hoa:anh', null)
+  const job = useJob('chuan-hoa')
+  const busy = job?.handle ? { handle: job.handle, chars: job.text.length } : null
+  const [error, setError] = useSessionState('chuan-hoa:loi', '')
+  const [note, setNote] = useSessionState('chuan-hoa:bao', '')
   const tab = useDesign((x) => x.imageTab)
   const setTab = useDesign((x) => x.setImageTab)
   const setPendingRefs = useImageGen((x) => x.setPendingRefs)
   const setImagePrompt = useImageGen((x) => x.setPrompt)
   const fileRef = useRef<HTMLInputElement>(null)
-  const busyRef = useRef(busy)
-  busyRef.current = busy
-
-  useEffect(() => () => busyRef.current?.handle.stop(), [])
 
   const active = s.results.find((r) => r.id === s.activeId) ?? null
 
@@ -179,14 +181,11 @@ export function PromptToolScreen(): React.JSX.Element {
     setError('')
     setNote('')
     const text = buildStandardizeRequest({ description: s.description, style: s.style, aspect: s.aspect, target: s.target, withImage: Boolean(image) })
-    const handle = startStream(
+    const r = await runStreamJob(
+      'chuan-hoa',
       { task: 'chuan_hoa', ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
-      { system: STANDARDIZE_SYSTEM, messages: [{ role: 'user', text, ...(image ? { images: [image.image] } : {}) }] },
-      (_p, all) => setBusy((b) => (b ? { ...b, chars: all.length } : b))
+      { system: STANDARDIZE_SYSTEM, messages: [{ role: 'user', text, ...(image ? { images: [image.image] } : {}) }] }
     )
-    setBusy({ handle, chars: 0 })
-    const r = await handle.done
-    setBusy(null)
     if (!r.ok) {
       setError(image && /image|vision|multimodal/i.test(r.error) ? `${r.error} Model này có thể không đọc được ảnh, anh thử model Claude hoặc GPT.` : r.error)
       return
@@ -200,32 +199,32 @@ export function PromptToolScreen(): React.JSX.Element {
       setError('Model không trả về prompt nào. Anh thử lại hoặc chọn model khác.')
       return
     }
-    s.add({ ...parsed, model: r.model, description: s.description })
-    setTab('prompt')
+    s.add({ ...parsed, model: r.model, description: usePromptTool.getState().description })
+    useDesign.getState().setImageTab('prompt')
     setNote(r.truncated ? 'Câu trả lời bị cắt vì quá dài, có thể thiếu phương án khác.' : '')
   }
 
   const tabsRow = (
-        <div role="tablist" aria-label="Chuẩn hoá, phân tích hoặc tạo ảnh" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
-          {(
-            [
-              ['prompt', 'Chuẩn hoá prompt'],
-              ['analyze', 'Phân tích ảnh'],
-              ['image', 'Tạo ảnh']
-            ] as const
-          ).map(([id, text]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
+    <div role="tablist" aria-label="Chuẩn hoá, phân tích hoặc tạo ảnh" className="flex self-start rounded-lg border border-line bg-surface p-0.5">
+      {(
+        [
+          ['prompt', 'Chuẩn hoá prompt'],
+          ['analyze', 'Phân tích ảnh'],
+          ['image', 'Tạo ảnh']
+        ] as const
+      ).map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          onClick={() => setTab(id)}
+          className={`rounded-md px-4 py-1 text-[12px] font-semibold ${tab === id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:text-ink'}`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   )
 
   if (tab === 'analyze') {
@@ -344,7 +343,11 @@ export function PromptToolScreen(): React.JSX.Element {
         </div>
         <ModelPicker task="chuan_hoa" value={choice} onChange={setChoice} />
         {busy ? (
-          <button type="button" onClick={busy.handle.stop} className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger">
+          <button
+            type="button"
+            onClick={busy.handle.stop}
+            className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold hover:border-danger hover:text-danger"
+          >
             Dừng ({busy.chars} ký tự)
           </button>
         ) : (
@@ -361,11 +364,18 @@ export function PromptToolScreen(): React.JSX.Element {
           <section className="mt-2 flex flex-col gap-1">
             <h2 className="text-[13px] font-semibold">Đã chuẩn hoá ({s.results.length})</h2>
             {s.results.map((r) => (
-              <div key={r.id} className={`group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${r.id === s.activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}>
+              <div
+                key={r.id}
+                className={`group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${r.id === s.activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}
+              >
                 <button type="button" onClick={() => s.setActive(r.id)} className="min-w-0 flex-1 truncate text-left text-[12px]">
                   {r.description || r.prompt}
                 </button>
-                <button type="button" onClick={() => s.remove(r.id)} className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger">
+                <button
+                  type="button"
+                  onClick={() => s.remove(r.id)}
+                  className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger"
+                >
                   Xóa
                 </button>
               </div>
@@ -376,38 +386,42 @@ export function PromptToolScreen(): React.JSX.Element {
 
       <section className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
         {tabsRow}
-        {tab === 'image' ? <ImagePanel /> : <>
-        {error ? (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-[13px] text-danger">
-            {error}
-          </p>
-        ) : null}
-        {busy ? (
-          <p className="flex items-center gap-2 text-[13px] text-muted">
-            <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
-            Đang chuẩn hoá prompt...
-          </p>
-        ) : active ? (
-          <ResultView
-            r={active}
-            onNote={setNote}
-            onMakeImage={(p) => {
-              setImagePrompt(p)
-              setTab('image')
-            }}
-          />
+        {tab === 'image' ? (
+          <ImagePanel />
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
-            <p className="text-[14px] font-semibold">Gõ một câu mô tả ngắn bằng tiếng Việt rồi bấm Chuẩn hoá</p>
-            <p className="max-w-md text-[12px] leading-relaxed text-muted">
-              AI viết prompt tiếng Anh chi tiết, chia từng phần để anh sửa, kèm bản dịch và hai phương án khác. Có ảnh mẫu thì AI mô tả ảnh thành prompt.
+          <>
+            {error ? (
+              <p role="alert" className="rounded-lg bg-red-50 p-3 text-[13px] text-danger">
+                {error}
+              </p>
+            ) : null}
+            {busy ? (
+              <p className="flex items-center gap-2 text-[13px] text-muted">
+                <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
+                Đang chuẩn hoá prompt...
+              </p>
+            ) : active ? (
+              <ResultView
+                r={active}
+                onNote={setNote}
+                onMakeImage={(p) => {
+                  setImagePrompt(p)
+                  setTab('image')
+                }}
+              />
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
+                <p className="text-[14px] font-semibold">Gõ một câu mô tả ngắn bằng tiếng Việt rồi bấm Chuẩn hoá</p>
+                <p className="max-w-md text-[12px] leading-relaxed text-muted">
+                  AI viết prompt tiếng Anh chi tiết, chia từng phần để anh sửa, kèm bản dịch và hai phương án khác. Có ảnh mẫu thì AI mô tả ảnh thành prompt.
+                </p>
+              </div>
+            )}
+            <p role="status" className="min-h-[1.25em] text-[12px] text-muted">
+              {note}
             </p>
-          </div>
+          </>
         )}
-        <p role="status" className="min-h-[1.25em] text-[12px] text-muted">
-          {note}
-        </p>
-        </>}
       </section>
     </div>
   )

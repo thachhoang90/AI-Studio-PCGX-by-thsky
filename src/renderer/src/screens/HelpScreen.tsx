@@ -14,7 +14,7 @@ export function HelpScreen(): React.JSX.Element {
         <h2 className={h2}>Bắt đầu trong 3 bước</h2>
         <ol className={`${p} list-decimal pl-5`}>
           <li>Vào Cài đặt. Dán khóa KingOfAPI ở thẻ KingOfAPI, bấm Lưu và thử. Muốn tạo ảnh thì dán thêm khóa Google (Gemini) lấy ở aistudio.google.com. Có khóa Grok (xAI) thì dán ở thẻ xAI (Grok); không có thì để trống.</li>
-          <li>Ở cuối trang Cài đặt, chọn model cho từng việc: Viết kịch bản, Viết tiểu thuyết, Chuẩn hoá prompt ảnh, Phân tích ảnh, Viết code.</li>
+          <li>Ở cuối trang Cài đặt, chọn model cho từng việc: Viết kịch bản, Viết tiểu thuyết, Chuẩn hoá prompt ảnh, Phân tích ảnh, Vẽ bằng mã, Viết code.</li>
           <li>Mở một tab, bật công tắc Dùng API ở góc phải trên để dùng khóa; tắt công tắc để chat bằng tài khoản ChatGPT, Claude, Gemini, Grok sẵn có.</li>
         </ol>
       </section>
@@ -31,6 +31,12 @@ export function HelpScreen(): React.JSX.Element {
         </p>
         <p className={p}>
           Thiết kế: thẻ Theo mẫu có sẵn phân tích một mẫu anh thích (poster, banner, ảnh bìa), rồi anh ghi chữ và chủ đề mới, AI viết prompt tái hiện cùng phong cách. Thẻ Gợi ý ý tưởng: chọn loại thiết kế, gõ chủ đề, AI đưa vài ý tưởng khác nhau kèm bố cục, màu, kiểu chữ và prompt. Bấm Tạo ảnh để dựng bằng Gemini; chữ tiếng Việt trong ảnh do AI vẽ đôi khi sai dấu, anh nên kiểm và sửa bằng phần mềm thiết kế nếu cần.
+        </p>
+        <p className={p}>
+          Vẽ bằng mã (tab Thiết kế, thẻ Vẽ bằng mã): AI viết thiết kế dạng mã SVG, app vẽ ra ảnh PNG, nên dùng được khóa KingOfAPI dù KingOfAPI không có model vẽ ảnh. Chữ tiếng Việt in đúng dấu, và khi bật font quy định thì ảnh dùng đúng file font anh đã tải lên. Hợp với poster, banner, thiệp, infographic, logo, bìa có chữ; không hợp với ảnh chụp, cảnh vật, nhân vật vẽ chi tiết. Điền chủ đề, chữ, màu, chọn khổ rồi bấm Vẽ thiết kế; hoặc bấm Vẽ bằng mã ở thẻ Theo mẫu có sẵn (dựng lại mẫu đã phân tích) và ở từng ý tưởng của thẻ Gợi ý ý tưởng. Gõ yêu cầu sửa bằng lời thường để có bản mới; tải PNG, SVG hoặc lưu vào Thư viện.
+        </p>
+        <p className={p}>
+          Đang chạy mà chuyển thẻ hay chuyển mục: việc vẫn chạy tiếp, quay lại thấy đúng tiến độ hoặc kết quả, ảnh và chữ đã nhập vẫn còn. Chỉ khi tắt app thì việc đang chạy mới dừng.
         </p>
         <p className={p}>
           Font chữ quy định (tab Thiết kế, thẻ Font chữ quy định): bấm Tải font lên để thêm file TTF, OTF, WOFF, WOFF2; app đọc tên font và cho xem trước bằng chữ Việt. Chọn kiểu chữ và chỗ dùng (tiêu đề, nội dung, điểm nhấn). Bật công tắc Chỉ sử dụng các bộ font chữ quy định thì mọi prompt Theo mẫu, Gợi ý ý tưởng, Tạo ảnh và mẫu lệnh ở chế độ Đăng nhập chỉ nêu các font này; tắt thì AI chọn font tự do. AI tạo ảnh không nạp được file font, chỉ vẽ theo tên và kiểu chữ trong prompt, nên chữ có thể chưa giống hệt.

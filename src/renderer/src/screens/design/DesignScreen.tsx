@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import type { TaskChoice } from '../../../../shared/ai'
 import { DESIGN_KINDS, IDEAS_SYSTEM, REMAKE_SYSTEM, buildIdeasRequest, buildRemakeRequest, parseIdeas, type DesignKind } from '../../../../shared/analysis'
 import { ASPECTS, TARGETS, parseStandardized, type Aspect } from '../../../../shared/promptTool'
 import { CopyButton, Palette } from '../../components/CopyButton'
 import { ModelPicker } from '../../components/ModelPicker'
-import { startStream, type StreamHandle } from '../../lib/stream'
+import type { StreamHandle } from '../../lib/stream'
+import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { useDesign, type AnalysisResult, type DesignTab } from '../../store/design'
 import { useImageGen, type RefImage } from '../../store/imageGen'
 import { usePromptTool } from '../../store/promptTool'
 import { ImagePanel } from '../image/ImagePanel'
 import { AnalyzePanel } from './AnalyzePanel'
 import { FontPanel, FontSwitch } from './FontPanel'
+import { CodeDrawPanel } from './CodeDrawPanel'
+import { drawFromAnalysis, drawFromIdea } from '../../../../shared/codeDraw'
+import { useCodeDraw } from '../../store/codeDraw'
 import { useFontRule } from '../../store/fonts'
 
 const label = 'text-[12px] font-semibold text-muted'
@@ -32,7 +36,8 @@ function useSendToImage(): (prompt: string, refs: RefImage[], aspect?: string) =
   }
 }
 
-function useRun(): {
+/** Việc gọi AI của tab Thiết kế, chạy ngầm theo key (bản 1.2.3): chuyển thẻ hay mục không làm dừng việc đang chạy. */
+function useRun(key: string): {
   busy: { handle: StreamHandle; chars: number } | null
   run: (
     system: string,
@@ -41,19 +46,14 @@ function useRun(): {
     choice: TaskChoice | null
   ) => Promise<{ ok: true; text: string; model: string; truncated: boolean } | { ok: false; error: string } | null>
 } {
-  const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
-  const busyRef = useRef(busy)
-  busyRef.current = busy
-  useEffect(() => () => busyRef.current?.handle.stop(), [])
+  const job = useJob(key)
+  const busy = job?.handle ? { handle: job.handle, chars: job.text.length } : null
   const run = async (system: string, text: string, images: RefImage[], choice: TaskChoice | null) => {
-    const handle = startStream(
+    const r = await runStreamJob(
+      key,
       { task: 'phan_tich' as const, ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
-      { system, messages: [{ role: 'user' as const, text, ...(images.length ? { images: images.map((i) => i.image) } : {}) }] },
-      (_p, all) => setBusy((b) => (b ? { ...b, chars: all.length } : b))
+      { system, messages: [{ role: 'user' as const, text, ...(images.length ? { images: images.map((i) => i.image) } : {}) }] }
     )
-    setBusy({ handle, chars: 0 })
-    const r = await handle.done
-    setBusy(null)
     if (!r.ok) return { ok: false as const, error: r.error }
     if (r.stopped) return null
     return { ok: true as const, text: r.text, model: r.model, truncated: r.truncated }
@@ -71,11 +71,12 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
   const addRemake = useDesign((s) => s.addRemake)
   const removeRemake = useDesign((s) => s.removeRemake)
   const send = useSendToImage()
-  const { busy, run } = useRun()
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [error, setError] = useState('')
+  const { busy, run } = useRun(`tai-hien:${a.id}`)
+  const [choice, setChoice] = useSessionState<TaskChoice | null>('thiet-ke:model', null)
+  const [error, setError] = useSessionState(`tai-hien:${a.id}:loi`, '')
 
   const ref: RefImage[] = original ? [{ image: original, preview: a.thumb, label: 'Mẫu thiết kế' }] : []
+  const drawJob = useCodeDraw((x) => x.job)
   const rule = useFontRule()
 
   const go = async (): Promise<void> => {
@@ -158,6 +159,19 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
             Viết prompt tái hiện
           </button>
         )}
+        <button
+          type="button"
+          disabled={!!drawJob}
+          onClick={() => {
+            const d = drawFromAnalysis(a, input)
+            useDesign.getState().setDesignTab('ma')
+            void useCodeDraw.getState().draw(d.brief, { context: d.context, images: original ? [original] : [], source: 'Theo mẫu' })
+          }}
+          title="AI dựng lại mẫu bằng mã SVG, chữ Việt đúng dấu và đúng font quy định"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-accent disabled:opacity-50"
+        >
+          Vẽ bằng mã
+        </button>
       </div>
       {!original ? (
         <p className="text-[12px] text-muted">
@@ -211,9 +225,10 @@ function IdeasPanel(): React.JSX.Element {
   const addIdeas = useDesign((s) => s.addIdeas)
   const removeIdeas = useDesign((s) => s.removeIdeas)
   const send = useSendToImage()
-  const { busy, run } = useRun()
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [error, setError] = useState('')
+  const { busy, run } = useRun('y-tuong')
+  const drawJob = useCodeDraw((x) => x.job)
+  const [choice, setChoice] = useSessionState<TaskChoice | null>('thiet-ke:model', null)
+  const [error, setError] = useSessionState('y-tuong:loi', '')
   const rule = useFontRule()
 
   const go = async (): Promise<void> => {
@@ -375,6 +390,18 @@ function IdeasPanel(): React.JSX.Element {
                     >
                       Tạo ảnh
                     </button>
+                    <button
+                      type="button"
+                      disabled={!!drawJob}
+                      onClick={() => {
+                        const d = drawFromIdea(idea, set.brief.kind, set.brief.aspect, set.brief.topic)
+                        useDesign.getState().setDesignTab('ma')
+                        void useCodeDraw.getState().draw(d.brief, { context: d.context, source: 'Từ ý tưởng' })
+                      }}
+                      className="rounded-lg border border-line px-3 py-1 text-[12px] font-semibold hover:border-accent disabled:opacity-50"
+                    >
+                      Vẽ bằng mã
+                    </button>
                   </div>
                 </article>
               ))}
@@ -394,6 +421,7 @@ export function DesignScreen(): React.JSX.Element {
   const tabs: [DesignTab, string][] = [
     ['mau', 'Theo mẫu có sẵn'],
     ['y-tuong', 'Gợi ý ý tưởng'],
+    ['ma', 'Vẽ bằng mã'],
     ['image', 'Tạo ảnh'],
     ['font', 'Font chữ quy định']
   ]
@@ -424,6 +452,8 @@ export function DesignScreen(): React.JSX.Element {
         <IdeasPanel />
       ) : tab === 'font' ? (
         <FontPanel />
+      ) : tab === 'ma' ? (
+        <CodeDrawPanel />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ImagePanel design />

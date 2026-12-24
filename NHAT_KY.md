@@ -131,5 +131,16 @@ Theo yêu cầu của Mr. Thach (số phiên bản theo anh ghi):
 - Thứ tự mục đổi: Viết tiểu thuyết Ctrl+3, Tạo ảnh Ctrl+4, Thiết kế Ctrl+5, Trợ lý code Ctrl+6, Thư viện Ctrl+7, Cài đặt Ctrl+8, Hướng dẫn Ctrl+9.
 - `npm run check` đạt: 98 bài thử tự động. Đã chạy app thật với máy chủ giả: dựng kinh thư, lập dàn ý 3 chương, viết 3 chương (chương 2 chạm trần, app tự viết tiếp), ghi nhớ, soát liền mạch, sửa và hoàn tác; tải 2 font thật, xem trước, bật công tắc thì yêu cầu gợi ý ý tưởng và mẫu lệnh Đăng nhập có ràng buộc font; thẻ Grok và thẻ xAI hiện đúng; khung token hiện Claude và GPT. Bản web: lưu font, lưu và xóa truyện trong trình duyệt chạy đúng.
 
+## 24/12/2026, bản 1.2.3: Vẽ bằng mã, sửa lỗi mất việc khi chuyển thẻ
+
+Theo yêu cầu của Mr. Thach:
+
+- Tab Thiết kế, thẻ mới Vẽ bằng mã: model chữ (KingOfAPI hoặc khóa chính thức) viết thiết kế dạng SVG, app vẽ ra ảnh PNG ngay trong máy. Chọn loại (8 loại cũ, thêm Infographic và Tự do), chủ đề, chữ (mỗi dòng một khối), màu, phong cách, khổ (16:9, 9:16, 1:1, 4:5, 3:4, A4). Mỗi bản vẽ sửa tiếp bằng lời (giữ tối đa 6 bản), tải PNG (nét gấp đôi), tải SVG, lưu vào Thư viện, chép mã. Việc mới Vẽ bằng mã (SVG) trong Cài đặt, gợi ý Claude Sonnet, trần 16 000 token; token tính vào khung Token đã dùng.
+- Bật font quy định thì AI chỉ dùng tên các font đã tải lên và app nhúng file font vào bản vẽ, nên ảnh PNG và file SVG hiện đúng font ở mọi máy. Tắt thì AI dùng font có sẵn trên Windows có đủ dấu tiếng Việt.
+- Nút Vẽ bằng mã ở thẻ Theo mẫu có sẵn (gửi kèm ảnh mẫu và phân tích, dựng lại bố cục với nội dung mới) và ở từng ý tưởng của thẻ Gợi ý ý tưởng.
+- Mã SVG được làm sạch trước khi hiện và lưu: bỏ script, foreignObject, hoạt ảnh, thuộc tính sự kiện, liên kết và ảnh từ mạng.
+- Sửa lỗi Mr. Thach gặp: Phân tích ảnh đang chạy mà chuyển thẻ hay mục thì bị dừng và mất. Nguyên nhân: mỗi màn hình tự dừng việc khi đóng. Nay việc gọi AI chạy ngầm, ảnh đã đưa vào, lựa chọn, lời báo và ô đang gõ được giữ trong lúc app mở. Đã sửa cùng lỗi ở Chuẩn hoá prompt, Tạo ảnh (Gemini), Viết kịch bản, Theo mẫu có sẵn, Gợi ý ý tưởng và Trợ lý code (AI viết xong vẫn ghi file và cuộc trò chuyện, quay lại thì app nạp lại). Viết tiểu thuyết và Vẽ bằng mã vốn chạy ngầm từ đầu.
+- `npm run check` đạt: 102 bài thử tự động. Đã chạy app thật với máy chủ giả: chuyển thẻ và mục giữa lúc Phân tích ảnh đang chạy, quay lại vẫn thấy đang chạy rồi ra kết quả; tương tự với Viết kịch bản và Trợ lý code. Vẽ bằng mã: vẽ, sửa thành bản 2, lưu Thư viện (ảnh PNG đúng font Caladea đã tải lên), vẽ từ ý tưởng; mã script trong câu trả lời bị bỏ.
+
 ## Để sau
 

@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { TaskChoice } from '../../../../shared/ai'
 import { ANALYZE_SYSTEM, buildAnalyzeRequest, parseAnalysis, type AnalyzeMode } from '../../../../shared/analysis'
 import { ASPECTS, PROMPT_PARTS, TARGETS, type Aspect, type TargetModel } from '../../../../shared/promptTool'
 import { CopyButton, Palette } from '../../components/CopyButton'
 import { useFontRule } from '../../store/fonts'
+import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { ImageDrop, makeThumb, type PickedImage } from '../../components/ImageDrop'
 import { ModelPicker } from '../../components/ModelPicker'
-import { startStream, type StreamHandle } from '../../lib/stream'
 import { useDesign, type AnalysisResult } from '../../store/design'
 import type { RefImage } from '../../store/imageGen'
 import { usePromptTool } from '../../store/promptTool'
@@ -130,20 +130,20 @@ export function AnalyzePanel({
   const setActive = useDesign((s) => s.setActiveAnalysis)
   const add = useDesign((s) => s.addAnalysis)
   const remove = useDesign((s) => s.removeAnalysis)
-  const [image, setImage] = useState<PickedImage | null>(null)
-  const [focus, setFocus] = useState('')
-  const [target, setTarget] = useState<TargetModel>('gemini')
-  const [aspect, setAspect] = useState<Aspect>(mode === 'thiet-ke' ? '4:5' : '16:9')
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [busy, setBusy] = useState<{ handle: StreamHandle; chars: number } | null>(null)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
+  // Ảnh, lựa chọn, lời báo và việc đang chạy giữ ngoài màn hình (bản 1.2.3): chuyển thẻ hay mục rồi quay lại vẫn còn.
+  const k = `phan-tich:${mode}`
+  const [image, setImage] = useSessionState<PickedImage | null>(`${k}:anh`, null)
+  const [focus, setFocus] = useSessionState(`${k}:chu-y`, '')
+  const [target, setTarget] = useSessionState<TargetModel>(`${k}:dich`, 'gemini')
+  const [aspect, setAspect] = useSessionState<Aspect>(`${k}:kho`, mode === 'thiet-ke' ? '4:5' : '16:9')
+  const [choice, setChoice] = useSessionState<TaskChoice | null>(`${k}:model`, null)
+  const job = useJob(k)
+  const busy = job ? { handle: job.handle!, chars: job.text.length } : null
+  const [error, setError] = useSessionState(`${k}:loi`, '')
+  const [note, setNote] = useSessionState(`${k}:bao`, '')
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasted, setPasted] = useState('')
   const rule = useFontRule()
-  const busyRef = useRef(busy)
-  busyRef.current = busy
-  useEffect(() => () => busyRef.current?.handle.stop(), [])
 
   const active = analyses.find((a) => a.id === activeId) ?? null
   const make = (p: string, refs: RefImage[]): void => {
@@ -156,14 +156,11 @@ export function AnalyzePanel({
     setError('')
     setNote('')
     const text = buildAnalyzeRequest({ mode, target, focus, aspect }, rule)
-    const handle = startStream(
+    const r = await runStreamJob(
+      k,
       { task: 'phan_tich', ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
-      { system: ANALYZE_SYSTEM, messages: [{ role: 'user', text, images: [image.image] }] },
-      (_p, all) => setBusy((b) => (b ? { ...b, chars: all.length } : b))
+      { system: ANALYZE_SYSTEM, messages: [{ role: 'user', text, images: [image.image] }] }
     )
-    setBusy({ handle, chars: 0 })
-    const r = await handle.done
-    setBusy(null)
     if (!r.ok) {
       setError(/image|vision|multimodal|modalit/i.test(r.error) ? `${r.error} Model này có thể không đọc được ảnh; anh chọn model GPT hoặc Gemini.` : r.error)
       return

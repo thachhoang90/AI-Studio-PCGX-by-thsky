@@ -1,11 +1,22 @@
 import { strToU8, zipSync } from 'fflate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TaskChoice } from '../../../../shared/ai'
-import { CODE_SYSTEM, buildCodeMessages, compactAssistant, filesInProgress, looksLikeSecret, parseAgentReply, sayInProgress, type CodeFile, type CodeTurn } from '../../../../shared/codeAgent'
+import {
+  CODE_SYSTEM,
+  buildCodeMessages,
+  compactAssistant,
+  filesInProgress,
+  looksLikeSecret,
+  parseAgentReply,
+  sayInProgress,
+  type CodeFile,
+  type CodeTurn
+} from '../../../../shared/codeAgent'
 import type { CodeChange, CodeProject } from '../../../../shared/codeProject'
 import { ModelPicker } from '../../components/ModelPicker'
 import { saveFile } from '../../lib/files'
-import { startStream, type StreamHandle } from '../../lib/stream'
+import type { StreamHandle, StreamOutcome } from '../../lib/stream'
+import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { codeApi } from '../../platform'
 import { useCodeUi } from '../../store/code'
 import { AssistantTurn } from './AssistantTurn'
@@ -13,7 +24,11 @@ import { ProjectPanel, type LastChange } from './ProjectPanel'
 
 type Busy = { text: string; handle: StreamHandle; request: string }
 
-const EXAMPLES = ['Làm trang đếm ngược tới ngày ra mắt video, có ảnh nền và nút chia sẻ', 'Làm công cụ tính chi phí sản xuất video theo số cảnh', 'Làm trang danh sách việc cần làm, lưu trên trình duyệt']
+const EXAMPLES = [
+  'Làm trang đếm ngược tới ngày ra mắt video, có ảnh nền và nút chia sẻ',
+  'Làm công cụ tính chi phí sản xuất video theo số cảnh',
+  'Làm trang danh sách việc cần làm, lưu trên trình duyệt'
+]
 
 function shortName(text: string): string {
   const t = text.replace(/\s+/g, ' ').trim()
@@ -63,19 +78,31 @@ function ProjectList({
           placeholder="hoặc đặt tên trước"
           className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-1 text-[12px] placeholder:text-muted/70"
         />
-        <button type="submit" disabled={disabled || !name.trim()} className="rounded-lg border border-line px-2 text-[12px] font-semibold hover:border-accent disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={disabled || !name.trim()}
+          className="rounded-lg border border-line px-2 text-[12px] font-semibold hover:border-accent disabled:opacity-50"
+        >
           Tạo
         </button>
       </form>
       <h2 className="text-[12px] font-semibold text-muted">Dự án của anh ({projects.length})</h2>
       <ul className="flex flex-col gap-1">
         {projects.map((p) => (
-          <li key={p.id} className={`group flex items-center gap-1 rounded-lg border px-2 py-1.5 ${p.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}>
+          <li
+            key={p.id}
+            className={`group flex items-center gap-1 rounded-lg border px-2 py-1.5 ${p.id === activeId ? 'border-accent bg-accent-soft' : 'border-line bg-surface'}`}
+          >
             <button type="button" disabled={disabled} onClick={() => onOpen(p.id)} className="min-w-0 flex-1 text-left disabled:opacity-60">
               <span className="block truncate text-[12px] font-semibold">{p.name}</span>
               <span className="block text-[11px] text-muted">{p.fileCount} file</span>
             </button>
-            <button type="button" disabled={disabled} onClick={() => onRemove(p)} className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onRemove(p)}
+              className="text-[11px] font-semibold text-muted opacity-0 group-hover:opacity-100 hover:text-danger"
+            >
               Xóa
             </button>
           </li>
@@ -93,16 +120,20 @@ export function CodeScreen(): React.JSX.Element {
   const [files, setFiles] = useState<CodeFile[]>([])
   const [turns, setTurns] = useState<CodeTurn[]>([])
   const [undoCount, setUndoCount] = useState(0)
-  const [choice, setChoice] = useState<TaskChoice | null>(null)
-  const [busy, setBusy] = useState<Busy | null>(null)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
-  const [input, setInput] = useState('')
+  // Việc đang chạy, model, lời báo và ô gõ giữ ngoài màn hình (bản 1.2.3): chuyển mục rồi quay lại vẫn còn,
+  // AI viết xong thì file và cuộc trò chuyện vẫn được ghi.
+  const [choice, setChoice] = useSessionState<TaskChoice | null>('code:model', null)
+  const job = useJob('code')
+  const busy: Busy | null = job?.handle ? { text: job.text, handle: job.handle, request: job.meta['request'] ?? '' } : null
+  const [error, setError] = useSessionState('code:loi', '')
+  const [note, setNote] = useSessionState('code:bao', '')
+  const [input, setInput] = useSessionState('code:o-go', '')
+  // Sau khi AI trả lời, app còn ghi file và cuộc trò chuyện; quay lại giữa chừng thì đợi ghi xong mới nạp lại.
+  const [saving, setSaving] = useSessionState('code:dang-ghi', false)
+  const ownJob = useRef(false)
   const [change, setChange] = useState<LastChange | null>(null)
   const [pageError, setPageError] = useState('')
   const [unfinished, setUnfinished] = useState<string[]>([])
-  const busyRef = useRef<Busy | null>(null)
-  busyRef.current = busy
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const chatEnd = useRef<HTMLDivElement>(null)
 
@@ -148,7 +179,13 @@ export function CodeScreen(): React.JSX.Element {
     void loadProject(activeId)
   }, [activeId, loadProject])
 
-  useEffect(() => () => busyRef.current?.handle.stop(), [])
+  // Quay lại khi AI đang viết: lúc xong thì nạp lại file và cuộc trò chuyện đã ghi.
+  const working = busy !== null || saving
+  const wasWorking = useRef(working)
+  useEffect(() => {
+    if (wasWorking.current && !working && !ownJob.current) void loadProject(activeId).then(() => void refreshList())
+    wasWorking.current = working
+  }, [working, activeId, loadProject, refreshList])
 
   // File đổi thì lỗi cũ của trang không còn đúng.
   useEffect(() => setPageError(''), [files])
@@ -193,17 +230,35 @@ export function CodeScreen(): React.JSX.Element {
     setInput('')
     const messages = buildCodeMessages(history, currentFiles, text)
     const target = { task: 'code' as const, ...(choice ? { conn: choice.conn, model: choice.model } : {}) }
-    const handle = startStream(target, { system: CODE_SYSTEM, messages }, (_p, all) => setBusy((b) => (b ? { ...b, text: all } : b)))
-    setBusy({ text: '', handle, request: text })
-    const r = await handle.done
-    setBusy(null)
+    ownJob.current = true
+    setSaving(true)
+    try {
+      await finishSend(
+        id,
+        text,
+        withUser,
+        currentFiles,
+        await runStreamJob('code', target, { system: CODE_SYSTEM, messages }, { request: text, projectId: id })
+      )
+    } finally {
+      setSaving(false)
+      ownJob.current = false
+    }
+  }
+
+  const finishSend = async (id: string, text: string, withUser: CodeTurn[], currentFiles: CodeFile[], r: StreamOutcome): Promise<void> => {
     if (!r.ok) {
       setError(r.error)
       await persistChat(id, withUser)
       return
     }
     if (r.stopped) {
-      const stoppedTurn: CodeTurn = { role: 'assistant', text: compactAssistant(r.text), at: Date.now(), note: 'Anh đã dừng giữa chừng nên app chưa ghi file nào.' }
+      const stoppedTurn: CodeTurn = {
+        role: 'assistant',
+        text: compactAssistant(r.text),
+        at: Date.now(),
+        note: 'Anh đã dừng giữa chừng nên app chưa ghi file nào.'
+      }
       const list = [...withUser, stoppedTurn]
       setTurns(list)
       await persistChat(id, list)
@@ -211,7 +266,10 @@ export function CodeScreen(): React.JSX.Element {
     }
     const reply = parseAgentReply(r.text)
     const existing = new Set(currentFiles.map((f) => f.path))
-    const changes: CodeChange[] = [...reply.files.map((f) => ({ path: f.path, content: f.content })), ...reply.deletes.filter((p) => existing.has(p)).map((p) => ({ path: p, content: null }))]
+    const changes: CodeChange[] = [
+      ...reply.files.map((f) => ({ path: f.path, content: f.content })),
+      ...reply.deletes.filter((p) => existing.has(p)).map((p) => ({ path: p, content: null }))
+    ]
     const notes: string[] = []
     if (changes.length) {
       const applied = await api.apply(id, changes, text.slice(0, 120))
@@ -222,7 +280,9 @@ export function CodeScreen(): React.JSX.Element {
         setUndoCount(applied.undo)
         const written = reply.files.map((f) => f.path)
         const removed = changes.filter((c) => c.content === null).map((c) => c.path)
-        notes.push(`Đã ghi ${written.length} file${written.length ? `: ${written.join(', ')}` : ''}.${removed.length ? ` Đã xóa: ${removed.join(', ')}.` : ''} Bấm Hoàn tác nếu muốn quay lại.`)
+        notes.push(
+          `Đã ghi ${written.length} file${written.length ? `: ${written.join(', ')}` : ''}.${removed.length ? ` Đã xóa: ${removed.join(', ')}.` : ''} Bấm Hoàn tác nếu muốn quay lại.`
+        )
         const secret = reply.files.filter((f) => looksLikeSecret(f.content)).map((f) => f.path)
         if (secret.length) notes.push(`Cảnh báo: ${secret.join(', ')} có chuỗi giống khóa API. Đừng chia sẻ dự án này cho người khác khi chưa xóa chuỗi đó.`)
       } else notes.push(`Chưa ghi được file: ${applied.error}`)
@@ -292,7 +352,14 @@ export function CodeScreen(): React.JSX.Element {
 
   return (
     <div className="flex min-h-0 flex-1 gap-4">
-      <ProjectList projects={projects} activeId={activeId} disabled={busy !== null} onOpen={setActive} onCreate={(n) => void createNamed(n)} onRemove={(p) => void removeProject(p)} />
+      <ProjectList
+        projects={projects}
+        activeId={activeId}
+        disabled={busy !== null}
+        onOpen={setActive}
+        onCreate={(n) => void createNamed(n)}
+        onRemove={(p) => void removeProject(p)}
+      />
 
       <section className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
@@ -308,7 +375,12 @@ export function CodeScreen(): React.JSX.Element {
                 <p className="font-semibold">Anh muốn làm gì? Cứ nói bằng lời thường, AI sẽ hỏi lại nếu cần rồi tự viết code.</p>
                 <p className="text-muted">Ví dụ, bấm để dùng:</p>
                 {EXAMPLES.map((e) => (
-                  <button key={e} type="button" onClick={() => focusInput(e)} className="self-start rounded-lg border border-line bg-surface px-3 py-1.5 text-left hover:border-accent">
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => focusInput(e)}
+                    className="self-start rounded-lg border border-line bg-surface px-3 py-1.5 text-left hover:border-accent"
+                  >
                     {e}
                   </button>
                 ))}
@@ -329,7 +401,11 @@ export function CodeScreen(): React.JSX.Element {
                   <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
                   <span>{writing.length ? `Đang viết ${writing[writing.length - 1]} (${writing.length} file)` : 'AI đang suy nghĩ'}</span>
                   <span>{busy.text.length.toLocaleString('vi-VN')} ký tự</span>
-                  <button type="button" onClick={busy.handle.stop} className="ml-auto rounded-lg border border-line px-3 py-0.5 font-semibold text-ink hover:border-danger hover:text-danger">
+                  <button
+                    type="button"
+                    onClick={busy.handle.stop}
+                    className="ml-auto rounded-lg border border-line px-3 py-0.5 font-semibold text-ink hover:border-danger hover:text-danger"
+                  >
                     Dừng
                   </button>
                 </div>
@@ -347,7 +423,11 @@ export function CodeScreen(): React.JSX.Element {
         {pageError && !busy ? (
           <div className="flex items-center gap-2 rounded-lg bg-amber-50 p-2.5 text-[12px] text-amber-900">
             <span className="min-w-0 flex-1 truncate">Trang đang báo lỗi: {pageError}</span>
-            <button type="button" onClick={() => void send(`Trang xem trước đang báo lỗi: "${pageError}". Hãy tìm nguyên nhân và sửa giúp tôi.`)} className="rounded-lg border border-amber-300 px-2.5 py-1 font-semibold hover:bg-amber-100">
+            <button
+              type="button"
+              onClick={() => void send(`Trang xem trước đang báo lỗi: "${pageError}". Hãy tìm nguyên nhân và sửa giúp tôi.`)}
+              className="rounded-lg border border-amber-300 px-2.5 py-1 font-semibold hover:bg-amber-100"
+            >
               Nhờ AI sửa lỗi
             </button>
           </div>
@@ -355,7 +435,9 @@ export function CodeScreen(): React.JSX.Element {
         {unfinished.length && !busy ? (
           <button
             type="button"
-            onClick={() => void send(`Viết tiếp: viết lại đầy đủ các file chưa xong (${unfinished.join(', ')}). Nếu file dài thì tách thành nhiều file nhỏ hơn.`)}
+            onClick={() =>
+              void send(`Viết tiếp: viết lại đầy đủ các file chưa xong (${unfinished.join(', ')}). Nếu file dài thì tách thành nhiều file nhỏ hơn.`)
+            }
             className="self-start rounded-lg border border-accent px-3 py-1.5 text-[12px] font-semibold text-accent-ink hover:bg-accent-soft"
           >
             Làm tiếp
@@ -383,7 +465,11 @@ export function CodeScreen(): React.JSX.Element {
             placeholder={active ? 'Muốn sửa gì? Ví dụ: đổi màu nền sang xanh nhạt, thêm nút in' : 'Mô tả thứ anh muốn làm'}
             className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2 text-[13px] placeholder:text-muted/70"
           />
-          <button type="submit" disabled={busy !== null || !input.trim()} className="rounded-lg bg-accent px-4 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50">
+          <button
+            type="submit"
+            disabled={busy !== null || !input.trim()}
+            className="rounded-lg bg-accent px-4 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+          >
             Gửi
           </button>
         </form>
@@ -392,14 +478,29 @@ export function CodeScreen(): React.JSX.Element {
 
       <section className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <button type="button" disabled={!active || undoCount === 0 || busy !== null} onClick={() => void undo()} className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50">
+          <button
+            type="button"
+            disabled={!active || undoCount === 0 || busy !== null}
+            onClick={() => void undo()}
+            className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50"
+          >
             Hoàn tác{undoCount ? ` (${undoCount})` : ''}
           </button>
-          <button type="button" disabled={!active || files.length === 0} onClick={() => void exportZip()} className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50">
+          <button
+            type="button"
+            disabled={!active || files.length === 0}
+            onClick={() => void exportZip()}
+            className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50"
+          >
             Tải .zip
           </button>
           {api.reveal ? (
-            <button type="button" disabled={!active} onClick={() => active && void api.reveal?.(active.id)} className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50">
+            <button
+              type="button"
+              disabled={!active}
+              onClick={() => active && void api.reveal?.(active.id)}
+              className="rounded-lg border border-line px-3 py-1 font-semibold hover:border-accent disabled:opacity-50"
+            >
               Mở thư mục
             </button>
           ) : null}

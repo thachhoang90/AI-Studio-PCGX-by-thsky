@@ -21,7 +21,7 @@ export interface GenerateInput {
   refs: AskImage[]
 }
 export type StreamStart = { ok: true; model: string; conn: string } | { ok: false; error: string }
-export type SaveFileKind = 'docx' | 'md' | 'txt' | 'zip'
+export type SaveFileKind = 'docx' | 'md' | 'txt' | 'zip' | 'png' | 'svg'
 export type SaveFileResult = { ok: true; path: string } | { ok: false; canceled?: boolean; error?: string }
 
 export type VaultState = 'none' | 'locked' | 'open'
@@ -76,6 +76,8 @@ export interface AppApi {
     saveImageAs: (id: string) => Promise<Ack>
     copyImage: (id: string) => Promise<boolean>
     reveal: (id: string) => Promise<boolean>
+    /** Lưu ảnh PNG do app vẽ (Vẽ bằng mã, bản 1.2.3) vào Thư viện. */
+    saveImage: (input: { png: Uint8Array; text: string; model: string; aspect: string }) => Promise<{ ok: true; item: LibraryItem } | { ok: false; error: string }>
   }
   projects: {
     create: (name: string) => Promise<{ ok: true; project: Project } | { ok: false; error: string }>
