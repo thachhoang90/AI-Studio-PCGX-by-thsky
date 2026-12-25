@@ -65,6 +65,17 @@ export function HelpScreen(): React.JSX.Element {
           lạ; bấm Xóa cookie để đăng xuất. Cách này dùng được cho cả ChatGPT, Claude, Gemini, Grok.
         </p>
         <p className={p}>
+          Kết quả phân tích ảnh, prompt tái hiện, ý tưởng và prompt chuẩn hoá được gom thành khối có thẻ: khối Prompt (tiếng Anh, bản dịch, từng phần) và khối
+          Phân tích chi tiết (mô tả, bảng màu, chữ trong ảnh, bố cục, kiểu chữ, nên tránh). Nút Chép ở góc khối chép đúng thẻ đang mở; bấm một ô màu để chép mã
+          màu.
+        </p>
+        <p className={p}>
+          Tự đổi model khi treo: ở Phân tích ảnh, Theo mẫu có sẵn và Gợi ý ý tưởng, ô Treo quá cho chọn 45, 90 hoặc 150 giây (hoặc Không tự đổi model). Nếu
+          model chưa trả chữ nào sau thời gian đó, hoặc đang viết mà đứng im quá thời gian đó, hoặc báo lỗi, app tự dừng và gửi lại cho model dự phòng (tối đa 2
+          model, ưu tiên GPT, Gemini, Claude có trong danh sách khóa của anh). Thẻ tiến độ cho biết model đang chạy, đã chờ bao lâu, model sẽ chuyển sang; kết
+          quả ghi rõ đã đổi từ model nào sang model nào.
+        </p>
+        <p className={p}>
           Đang chạy mà chuyển thẻ hay chuyển mục: việc vẫn chạy tiếp, quay lại thấy đúng tiến độ hoặc kết quả, ảnh và chữ đã nhập vẫn còn. Chỉ khi tắt app thì
           việc đang chạy mới dừng.
         </p>

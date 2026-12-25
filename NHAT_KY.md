@@ -153,5 +153,16 @@ Theo yêu cầu của Mr. Thach (bản 1.2.3 đã phát hành nên Muse vào b�
 - Bản web không nhúng được khung chat nên không có phần cookie.
 - `npm run check` đạt: 105 bài thử tự động. Đã chạy app thật: khung chat hiện 5 hãng, nút Cookie mở đúng mục Cài đặt, nạp 3 cookie thì nhận 2 (muse.ai, facebook.com), bỏ 1 (tên miền lạ), xóa cookie chạy đúng, cookie nạp vào nằm trong kho cookie của khung Muse.
 
+## 25/12/2026, bản 1.2.5: kết quả chia thẻ, tự đổi model khi treo
+
+Theo yêu cầu của Mr. Thach:
+
+- Kết quả Phân tích ảnh (tab Tạo ảnh và tab Thiết kế) gom thành 2 khối có thẻ: Prompt để tạo lại (Tiếng Anh sửa được, Bản dịch tiếng Việt, Từng phần) và Phân tích chi tiết (Mô tả, Bảng màu, Chữ trong ảnh, Bố cục, Kiểu chữ, Nên tránh). Nút Chép ở góc khối chép thẻ đang mở. Bảng màu thành các ô lớn, bấm để chép mã màu. Thẻ đang mở được nhớ trong lúc app mở.
+- Cùng kiểu khối có thẻ cho: Prompt tái hiện ở bước 2 của Theo mẫu có sẵn (Tiếng Anh, Bản dịch, Phương án khác), từng ý tưởng ở Gợi ý ý tưởng (Ý tưởng, Bố cục, Chữ và font, Màu, Prompt, Bản dịch; các thẻ ý tưởng đổi thẻ cùng lúc để so sánh), Chuẩn hoá prompt (Tiếng Anh, Bản dịch).
+- Tự đổi model khi treo (Mr. Thach gặp: Phân tích mẫu ở tab Thiết kế đứng ở "Dừng (0 ký tự)" với gpt-6.3-astra qua KingOfAPI): ô Treo quá (45, 90, 150 giây hoặc Không tự đổi, mặc định 90). Quá thời gian mà chưa có chữ, hoặc đứng im giữa chừng, hoặc model báo lỗi khi chưa viết gì, app dừng lượt đó và gửi lại cho model dự phòng (tối đa 2: model khác tên theo gợi ý của việc Phân tích ảnh, rồi GPT, Gemini, Claude có trong khóa của anh, cuối cùng là cùng model qua kết nối khác). Áp dụng cho Phân tích ảnh, Viết prompt tái hiện và Gợi ý ý tưởng.
+- Thẻ tiến độ thay dòng "AI đang xem ảnh...": model đang chạy, số giây, số ký tự đã nhận, còn bao nhiêu giây thì chuyển, model sẽ chuyển sang, các lần đã chuyển. Kết quả ghi rõ đã đổi từ model nào sang model nào.
+- Phân tích mẫu ở tab Thiết kế đã chạy ngầm từ bản 1.2.3: chuyển thẻ hay mục rồi quay lại vẫn thấy tiến độ và kết quả, ảnh và lựa chọn còn nguyên. Ảnh chụp anh gửi ghi Bản Windows 1.2.2 nên lỗi mất tác vụ anh gặp là của bản cũ.
+- `npm run check` đạt: 107 bài thử tự động. Đã chạy app thật với máy chủ giả có một model cố tình treo: sau 45 giây app chuyển sang gpt-6.1-sol và ra kết quả, giữa chừng chuyển mục rồi quay lại vẫn thấy thẻ tiến độ; Phân tích mẫu ở tab Thiết kế chuyển thẻ, chuyển mục giữa chừng vẫn ra kết quả.
+
 ## Để sau
 

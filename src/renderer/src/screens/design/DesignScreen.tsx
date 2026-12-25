@@ -5,7 +5,11 @@ import { ASPECTS, TARGETS, parseStandardized, type Aspect } from '../../../../sh
 import { CopyButton, Palette } from '../../components/CopyButton'
 import { ModelPicker } from '../../components/ModelPicker'
 import type { StreamHandle } from '../../lib/stream'
-import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
+import { runStreamJobWithFallback, useJob, useSessionState, type Job } from '../../store/jobs'
+import { AiProgress, WaitSelect } from '../../components/AiProgress'
+import { TabCard } from '../../components/TabCard'
+import { buildAttempts } from '../../lib/fallback'
+import { usePrefs } from '../../store/prefs'
 import { useDesign, type AnalysisResult, type DesignTab } from '../../store/design'
 import { useImageGen, type RefImage } from '../../store/imageGen'
 import { usePromptTool } from '../../store/promptTool'
@@ -39,6 +43,7 @@ function useSendToImage(): (prompt: string, refs: RefImage[], aspect?: string) =
 /** Việc gọi AI của tab Thiết kế, chạy ngầm theo key (bản 1.2.3): chuyển thẻ hay mục không làm dừng việc đang chạy. */
 function useRun(key: string): {
   busy: { handle: StreamHandle; chars: number } | null
+  job: Job | null
   run: (
     system: string,
     text: string,
@@ -49,16 +54,18 @@ function useRun(key: string): {
   const job = useJob(key)
   const busy = job?.handle ? { handle: job.handle, chars: job.text.length } : null
   const run = async (system: string, text: string, images: RefImage[], choice: TaskChoice | null) => {
-    const r = await runStreamJob(
+    const r = await runStreamJobWithFallback(
       key,
-      { task: 'phan_tich' as const, ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
-      { system, messages: [{ role: 'user' as const, text, ...(images.length ? { images: images.map((i) => i.image) } : {}) }] }
+      buildAttempts('phan_tich', choice),
+      { system, messages: [{ role: 'user' as const, text, ...(images.length ? { images: images.map((i) => i.image) } : {}) }] },
+      usePrefs.getState().waitSec
     )
-    if (!r.ok) return { ok: false as const, error: r.error }
+    const switched = r.switches.length ? ` ${r.switches.join(' ')}` : ''
+    if (!r.ok) return { ok: false as const, error: r.error + switched }
     if (r.stopped) return null
-    return { ok: true as const, text: r.text, model: r.model, truncated: r.truncated }
+    return { ok: true as const, text: r.text, model: r.model + (r.switches.length ? ' (model dự phòng)' : ''), truncated: r.truncated }
   }
-  return { busy, run }
+  return { busy, job, run }
 }
 
 /** Bước 2 của Theo mẫu: nội dung mới, AI viết prompt tái hiện mẫu với nội dung đó. */
@@ -71,7 +78,7 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
   const addRemake = useDesign((s) => s.addRemake)
   const removeRemake = useDesign((s) => s.removeRemake)
   const send = useSendToImage()
-  const { busy, run } = useRun(`tai-hien:${a.id}`)
+  const { busy, job, run } = useRun(`tai-hien:${a.id}`)
   const [choice, setChoice] = useSessionState<TaskChoice | null>('thiet-ke:model', null)
   const [error, setError] = useSessionState(`tai-hien:${a.id}:loi`, '')
 
@@ -142,6 +149,7 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <ModelPicker task="phan_tich" value={choice} onChange={setChoice} />
+        <WaitSelect />
         {busy ? (
           <button
             type="button"
@@ -178,6 +186,7 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
           Ảnh mẫu không còn trong phiên này (app đã mở lại), nên AI chỉ dựa vào phần phân tích. Muốn giống hơn, phân tích lại ảnh mẫu.
         </p>
       ) : null}
+      {job ? <AiProgress job={job} title="AI đang viết prompt tái hiện" /> : null}
       {error ? <p className="rounded-lg bg-red-50 p-2.5 text-[13px] text-danger">{error}</p> : null}
       {remakes.map((r) => (
         <div key={r.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
@@ -199,17 +208,42 @@ function RemakePanel({ a }: { a: AnalysisResult }): React.JSX.Element {
               </button>
             </div>
           </div>
-          <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{r.prompt}</p>
-          {r.promptVi ? <p className="text-[12px] text-muted">Bản dịch: {r.promptVi}</p> : null}
-          {r.variants.map((v) => (
-            <div key={v.label} className="flex items-start gap-2 text-[12px]">
-              <span className="shrink-0 font-semibold">{v.label}:</span>
-              <span className="min-w-0 flex-1">{v.prompt}</span>
-              <button type="button" onClick={() => send(v.prompt, ref, r.input.aspect)} className="shrink-0 font-semibold text-accent hover:underline">
-                Tạo ảnh
-              </button>
-            </div>
-          ))}
+          <TabCard
+            title="Prompt tái hiện"
+            memory="tai-hien:prompt"
+            tabs={[
+              { id: 'en', label: 'Tiếng Anh', copy: r.prompt, content: <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{r.prompt}</p> },
+              {
+                id: 'vi',
+                label: 'Bản dịch tiếng Việt',
+                copy: r.promptVi,
+                content: r.promptVi ? <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{r.promptVi}</p> : null
+              },
+              {
+                id: 'bien-the',
+                label: 'Phương án khác',
+                count: r.variants.length,
+                content: r.variants.length ? (
+                  <div className="flex flex-col gap-2">
+                    {r.variants.map((v) => (
+                      <div key={v.label} className="flex items-start gap-2 text-[12px]">
+                        <span className="w-28 shrink-0 font-semibold text-accent">{v.label}</span>
+                        <span className="min-w-0 flex-1 leading-relaxed">{v.prompt}</span>
+                        <CopyButton text={v.prompt} />
+                        <button
+                          type="button"
+                          onClick={() => send(v.prompt, ref, r.input.aspect)}
+                          className="shrink-0 font-semibold text-accent hover:underline"
+                        >
+                          Tạo ảnh
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null
+              }
+            ]}
+          />
           {r.notes ? <p className="text-[12px] text-muted">Ghi chú của AI: {r.notes}</p> : null}
         </div>
       ))}
@@ -225,7 +259,7 @@ function IdeasPanel(): React.JSX.Element {
   const addIdeas = useDesign((s) => s.addIdeas)
   const removeIdeas = useDesign((s) => s.removeIdeas)
   const send = useSendToImage()
-  const { busy, run } = useRun('y-tuong')
+  const { busy, job, run } = useRun('y-tuong')
   const drawJob = useCodeDraw((x) => x.job)
   const [choice, setChoice] = useSessionState<TaskChoice | null>('thiet-ke:model', null)
   const [error, setError] = useSessionState('y-tuong:loi', '')
@@ -342,12 +376,7 @@ function IdeasPanel(): React.JSX.Element {
       </aside>
       <section className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
         {error ? <p className="rounded-lg bg-red-50 p-3 text-[13px] text-danger">{error}</p> : null}
-        {busy ? (
-          <p className="flex items-center gap-2 text-[13px] text-muted">
-            <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
-            AI đang nghĩ ý tưởng...
-          </p>
-        ) : null}
+        {job ? <AiProgress job={job} title="AI đang nghĩ ý tưởng" /> : null}
         {!sets.length && !busy ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
             <p className="text-[14px] font-semibold">Chọn loại thiết kế, gõ chủ đề rồi bấm Gợi ý ý tưởng</p>
@@ -371,16 +400,45 @@ function IdeasPanel(): React.JSX.Element {
                   <h3 className="font-semibold">
                     {i + 1}. {idea.title}
                   </h3>
-                  {idea.concept ? <p>{idea.concept}</p> : null}
-                  {idea.layout ? <p className="text-[12px] text-muted">Bố cục: {idea.layout}</p> : null}
-                  {idea.fonts ? <p className="text-[12px] text-muted">Kiểu chữ: {idea.fonts}</p> : null}
-                  {idea.text.length ? <p className="text-[12px] text-muted">Chữ: {idea.text.join(' | ')}</p> : null}
-                  <Palette colors={idea.palette} />
-                  <details>
-                    <summary className="cursor-pointer text-[12px] font-semibold">Xem prompt</summary>
-                    <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed">{idea.prompt}</p>
-                    {idea.promptVi ? <p className="mt-1 text-[12px] text-muted">Bản dịch: {idea.promptVi}</p> : null}
-                  </details>
+                  <TabCard
+                    title="Chi tiết"
+                    memory="y-tuong:the"
+                    tabs={[
+                      { id: 'y', label: 'Ý tưởng', copy: idea.concept, content: idea.concept ? <p className="leading-relaxed">{idea.concept}</p> : null },
+                      { id: 'bo-cuc', label: 'Bố cục', copy: idea.layout, content: idea.layout ? <p className="leading-relaxed">{idea.layout}</p> : null },
+                      {
+                        id: 'chu',
+                        label: 'Chữ và font',
+                        copy: [idea.text.join('\n'), idea.fonts].filter(Boolean).join('\n\n'),
+                        content:
+                          idea.text.length || idea.fonts ? (
+                            <div className="flex flex-col gap-1.5 leading-relaxed">
+                              {idea.text.length ? <p className="whitespace-pre-wrap font-semibold">{idea.text.join('\n')}</p> : null}
+                              {idea.fonts ? <p className="text-[12px] text-muted">{idea.fonts}</p> : null}
+                            </div>
+                          ) : null
+                      },
+                      {
+                        id: 'mau',
+                        label: 'Màu',
+                        count: idea.palette.length,
+                        copy: idea.palette.join(', '),
+                        content: idea.palette.length ? <Palette colors={idea.palette} /> : null
+                      },
+                      {
+                        id: 'en',
+                        label: 'Prompt',
+                        copy: idea.prompt,
+                        content: <p className="whitespace-pre-wrap text-[12px] leading-relaxed">{idea.prompt}</p>
+                      },
+                      {
+                        id: 'vi',
+                        label: 'Bản dịch',
+                        copy: idea.promptVi,
+                        content: idea.promptVi ? <p className="whitespace-pre-wrap text-[12px] leading-relaxed">{idea.promptVi}</p> : null
+                      }
+                    ]}
+                  />
                   <div className="mt-auto flex gap-2">
                     <CopyButton text={idea.prompt}>Chép prompt</CopyButton>
                     <button

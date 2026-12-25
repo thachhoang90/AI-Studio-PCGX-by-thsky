@@ -159,3 +159,31 @@ describe('thiết lập', () => {
     expect(suggestModel('kich_ban', [{ id: 'gemini-x-image', category: 'image' }])).toBe('')
   })
 })
+
+import { pickFallbacks } from './ai'
+
+describe('model dự phòng khi treo', () => {
+  const conns = [
+    {
+      id: 'kingofapi',
+      name: 'KingOfAPI',
+      hasKey: true,
+      models: [{ id: 'gpt-6.3-astra' }, { id: 'gpt-6.1-sol' }, { id: 'gemini-3-pro' }, { id: 'deepseek-v4' }]
+    },
+    { id: 'kingofapi-anthropic', name: 'KingOfAPI - Anthropic', hasKey: true, models: [{ id: 'gpt-6.3-astra' }, { id: 'claude-sonnet-5-5' }] },
+    { id: 'google', name: 'Google', hasKey: false, models: [{ id: 'gemini-3.1-pro' }] }
+  ]
+  it('chọn model khác tên theo gợi ý trước, bỏ kết nối chưa có khóa', () => {
+    const r = pickFallbacks('phan_tich', conns, { conn: 'kingofapi-anthropic', model: 'gpt-6.3-astra' })
+    expect(r.map((x) => `${x.conn}|${x.model}`)).toEqual(['kingofapi|gpt-6.1-sol', 'kingofapi|gemini-3-pro'])
+    expect(r[0]!.label).toBe('gpt-6.1-sol (KingOfAPI)')
+  })
+  it('hết model khác thì dùng cùng model qua kết nối khác', () => {
+    const one = [conns[0]!, { ...conns[1]!, models: [{ id: 'gpt-6.3-astra' }] }].map((c) => ({
+      ...c,
+      models: c.models.filter((m) => m.id === 'gpt-6.3-astra')
+    }))
+    expect(pickFallbacks('phan_tich', one, { conn: 'kingofapi-anthropic', model: 'gpt-6.3-astra' }).map((x) => x.conn)).toEqual(['kingofapi'])
+    expect(pickFallbacks('phan_tich', conns, null, 3).map((x) => x.model)).toEqual(['gpt-6.1-sol', 'gemini-3-pro', 'claude-sonnet-5-5'])
+  })
+})

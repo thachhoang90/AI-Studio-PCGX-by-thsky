@@ -670,6 +670,44 @@ export function suggestModel(task: AiTask, models: readonly ModelInfo[]): string
   return pool.length ? [...pool].sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true }))[0]!.id : ''
 }
 
+/** Một lựa chọn model kèm tên để hiện cho anh. */
+export interface ModelPick extends TaskChoice {
+  label: string
+}
+
+/**
+ * Model dự phòng khi model chính treo hoặc báo lỗi (bản 1.2.5): ưu tiên model khác tên theo danh sách gợi ý của việc,
+ * rồi model cùng họ đọc được ảnh (GPT, Gemini, Claude), cuối cùng là cùng model qua kết nối khác.
+ */
+export function pickFallbacks(
+  task: AiTask,
+  connections: readonly { id: string; name: string; hasKey: boolean; models: readonly ModelInfo[] }[],
+  primary: TaskChoice | null,
+  max = 2
+): ModelPick[] {
+  const usable = connections.filter((c) => c.hasKey && c.models.length > 0)
+  const out: ModelPick[] = []
+  const seen = new Set<string>(primary ? [`${primary.conn}|${primary.model}`] : [])
+  const add = (conn: { id: string; name: string }, model: string): void => {
+    const key = `${conn.id}|${model}`
+    if (seen.has(key) || out.length >= max) return
+    seen.add(key)
+    out.push({ conn: conn.id, model, label: `${model} (${conn.name})` })
+  }
+  const family = /^(gpt-[0-9]|gemini-[0-9.]+-(pro|flash)|claude-(sonnet|opus))/
+  const skip = /(image|imagine|video|audio|tts|realtime|embed|mini|nano|lite)/
+  const ids: string[] = [...PREFERRED_MODELS[task]]
+  for (const c of usable) for (const m of c.models) if (family.test(m.id) && !skip.test(m.id) && m.category !== 'image' && !ids.includes(m.id)) ids.push(m.id)
+  // Lượt 1: model khác tên với model chính. Lượt 2: cùng model, kết nối khác.
+  for (const id of ids) {
+    if (primary && id === primary.model) continue
+    const conn = usable.find((c) => c.models.some((m) => m.id === id))
+    if (conn) add(conn, id)
+  }
+  if (primary) for (const c of usable) if (c.id !== primary.conn && c.models.some((m) => m.id === primary.model)) add(c, primary.model)
+  return out
+}
+
 export interface ConnectionStatus extends Connection {
   hasKey: boolean
   /** 4 ký tự cuối của khóa. */

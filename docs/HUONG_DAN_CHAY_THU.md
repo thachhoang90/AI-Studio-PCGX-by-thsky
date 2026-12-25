@@ -187,3 +187,11 @@ Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model c
 2. Nếu bước 1 không đăng nhập được: mở muse.ai bằng Chrome hoặc Edge, đăng nhập, cài tiện ích Cookie-Editor, bấm Export dạng JSON. Trong app bấm nút Cookie trên thanh khung chat, chọn hãng Muse, dán, bấm Nạp cookie cho Muse. Quay lại khung chat Muse, xem đã vào được chưa.
 3. Cài đặt, Đăng nhập bằng cookie, bấm Xóa cookie của Muse: khung Muse phải đăng xuất.
 4. Có khóa Meta Model API (dev.meta.ai) thì dán ở thẻ Meta (Muse), bấm Lưu và thử, xem danh sách model; chọn muse-spark cho một việc rồi thử viết kịch bản.
+
+## Bài thử bản 1.2.5
+
+1. Gỡ bản cũ nếu thanh bên trái vẫn ghi Bản Windows 1.2.2, rồi cài bản 1.2.5.
+2. Tab Tạo ảnh, Phân tích ảnh: phân tích một ảnh. Kết quả có khối Prompt để tạo lại (Tiếng Anh, Bản dịch tiếng Việt, Từng phần) và khối Phân tích chi tiết (Mô tả, Bảng màu, Chữ trong ảnh, Bố cục, Kiểu chữ, Nên tránh). Bấm từng thẻ, bấm Chép, bấm một ô màu.
+3. Tab Thiết kế, Theo mẫu có sẵn: đưa poster, bấm Phân tích, chuyển ngay sang Gợi ý ý tưởng và mục Viết kịch bản, quay lại: thẻ tiến độ vẫn chạy hoặc đã ra kết quả.
+4. Chọn Treo quá 45 giây, chọn model hay treo (ví dụ gpt-6.3-astra), bấm Phân tích: thẻ tiến độ đếm giây; quá 45 giây không có chữ thì app tự chuyển sang model dự phòng và ghi rõ dưới kết quả.
+5. Bước 2 Viết prompt tái hiện và thẻ Gợi ý ý tưởng: kết quả cũng ở dạng khối có thẻ.

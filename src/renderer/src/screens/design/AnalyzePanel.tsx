@@ -2,9 +2,13 @@ import { useMemo, useState } from 'react'
 import type { TaskChoice } from '../../../../shared/ai'
 import { ANALYZE_SYSTEM, buildAnalyzeRequest, parseAnalysis, type AnalyzeMode } from '../../../../shared/analysis'
 import { ASPECTS, PROMPT_PARTS, TARGETS, type Aspect, type TargetModel } from '../../../../shared/promptTool'
-import { CopyButton, Palette } from '../../components/CopyButton'
+import { AiProgress, WaitSelect } from '../../components/AiProgress'
+import { TabCard } from '../../components/TabCard'
+import { buildAttempts } from '../../lib/fallback'
+import { copyText } from '../../platform'
+import { usePrefs } from '../../store/prefs'
 import { useFontRule } from '../../store/fonts'
-import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
+import { runStreamJobWithFallback, useJob, useSessionState } from '../../store/jobs'
 import { ImageDrop, makeThumb, type PickedImage } from '../../components/ImageDrop'
 import { ModelPicker } from '../../components/ModelPicker'
 import { useDesign, type AnalysisResult } from '../../store/design'
@@ -21,28 +25,16 @@ function timeLabel(ms: number): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
 }
 
-function Block({ title, text, copy = true }: { title: string; text: string; copy?: boolean }): React.JSX.Element | null {
-  if (!text) return null
-  return (
-    <section className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <h3 className="text-[13px] font-semibold">{title}</h3>
-        {copy ? (
-          <span className="ml-auto">
-            <CopyButton text={text} />
-          </span>
-        ) : null}
-      </div>
-      <p className="whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed">{text}</p>
-    </section>
-  )
+function Para({ text }: { text: string }): React.JSX.Element {
+  return <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{text}</p>
 }
 
 function AnalysisView({ a, onMakeImage }: { a: AnalysisResult; onMakeImage: (prompt: string, refs: RefImage[]) => void }): React.JSX.Element {
   const update = useDesign((s) => s.updateAnalysis)
   const original = useDesign((s) => s.originals[a.id])
   const [withRef, setWithRef] = useState(true)
-  const hasParts = PROMPT_PARTS.some((p) => a.parts[p.key])
+  const parts = PROMPT_PARTS.filter((p) => a.parts[p.key])
+  const partsText = parts.map((p) => `${p.label}: ${a.parts[p.key]}`).join('\n')
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -66,47 +58,95 @@ function AnalysisView({ a, onMakeImage }: { a: AnalysisResult; onMakeImage: (pro
           </button>
         </div>
       </div>
-      <section className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h3 className="text-[13px] font-semibold">Prompt để tạo lại (tiếng Anh)</h3>
-          <span className="ml-auto">
-            <CopyButton text={a.prompt} />
-          </span>
-        </div>
-        <textarea
-          aria-label="Prompt để tạo lại"
-          rows={6}
-          value={a.prompt}
-          onChange={(e) => update(a.id, { prompt: e.target.value })}
-          className="w-full rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed"
-        />
-        {a.promptVi ? <p className="text-[12px] leading-relaxed text-muted">Bản dịch: {a.promptVi}</p> : null}
-      </section>
-      <Block title="Mô tả chi tiết" text={a.description} />
-      {a.palette.length ? (
-        <section className="flex flex-col gap-1">
-          <h3 className="text-[13px] font-semibold">Bảng màu</h3>
-          <Palette colors={a.palette} />
-        </section>
-      ) : null}
-      {a.texts.length ? <Block title="Chữ trong ảnh" text={a.texts.join('\n')} /> : null}
-      <Block title="Bố cục" text={a.layout} copy={false} />
-      <Block title="Kiểu chữ" text={a.typography} copy={false} />
-      <Block title="Nên tránh (negative prompt)" text={a.negative} />
-      {hasParts ? (
-        <details className="rounded-lg border border-line bg-surface p-3">
-          <summary className="cursor-pointer text-[13px] font-semibold">Từng phần của prompt</summary>
-          <dl className="mt-2 grid grid-cols-[140px_1fr] gap-x-3 gap-y-1 text-[12px]">
-            {PROMPT_PARTS.filter((p) => a.parts[p.key]).map((p) => (
-              <div key={p.key} className="contents">
-                <dt className="text-muted">{p.label}</dt>
-                <dd>{a.parts[p.key]}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ) : null}
+      <TabCard
+        title="Prompt để tạo lại"
+        memory={`phan-tich:${a.mode}:prompt`}
+        tabs={[
+          {
+            id: 'en',
+            label: 'Tiếng Anh',
+            copy: a.prompt,
+            content: (
+              <textarea
+                aria-label="Prompt để tạo lại (tiếng Anh)"
+                rows={5}
+                value={a.prompt}
+                onChange={(e) => update(a.id, { prompt: e.target.value })}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed"
+              />
+            )
+          },
+          { id: 'vi', label: 'Bản dịch tiếng Việt', copy: a.promptVi, content: a.promptVi ? <Para text={a.promptVi} /> : null },
+          {
+            id: 'parts',
+            label: 'Từng phần',
+            count: parts.length,
+            copy: partsText,
+            content: parts.length ? (
+              <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[12px]">
+                {parts.map((p) => (
+                  <div key={p.key} className="contents">
+                    <dt className="text-muted">{p.label}</dt>
+                    <dd>{a.parts[p.key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null
+          }
+        ]}
+      />
+      <TabCard
+        title="Phân tích chi tiết"
+        memory={`phan-tich:${a.mode}:chi-tiet`}
+        tabs={[
+          { id: 'mo-ta', label: 'Mô tả', copy: a.description, content: a.description ? <Para text={a.description} /> : null },
+          {
+            id: 'mau',
+            label: 'Bảng màu',
+            count: a.palette.length,
+            copy: a.palette.map((c) => c.toUpperCase()).join(', '),
+            content: a.palette.length ? <PaletteGrid colors={a.palette} /> : null
+          },
+          {
+            id: 'chu',
+            label: 'Chữ trong ảnh',
+            count: a.texts.length,
+            copy: a.texts.join('\n'),
+            content: a.texts.length ? <Para text={a.texts.join('\n')} /> : null
+          },
+          { id: 'bo-cuc', label: 'Bố cục', copy: a.layout, content: a.layout ? <Para text={a.layout} /> : null },
+          { id: 'kieu-chu', label: 'Kiểu chữ', copy: a.typography, content: a.typography ? <Para text={a.typography} /> : null },
+          { id: 'tranh', label: 'Nên tránh', copy: a.negative, content: a.negative ? <Para text={a.negative} /> : null }
+        ]}
+      />
       {a.notes ? <p className="text-[12px] text-muted">Ghi chú của AI: {a.notes}</p> : null}
+    </div>
+  )
+}
+
+/** Bảng màu dạng ô lớn, bấm một ô để chép mã màu đó. */
+function PaletteGrid({ colors }: { colors: string[] }): React.JSX.Element {
+  const [copied, setCopied] = useState('')
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2">
+      {colors.map((c) => (
+        <button
+          key={c}
+          type="button"
+          title="Bấm để chép mã màu"
+          onClick={() =>
+            void copyText(c.toUpperCase()).then((ok) => {
+              if (!ok) return
+              setCopied(c)
+              setTimeout(() => setCopied(''), 1200)
+            })
+          }
+          className="overflow-hidden rounded-lg border border-line text-left hover:border-accent"
+        >
+          <span className="block h-12" style={{ background: c }} />
+          <span className="block px-2 py-1 font-mono text-[11px]">{copied === c ? 'Đã chép' : c.toUpperCase()}</span>
+        </button>
+      ))}
     </div>
   )
 }
@@ -156,12 +196,15 @@ export function AnalyzePanel({
     setError('')
     setNote('')
     const text = buildAnalyzeRequest({ mode, target, focus, aspect }, rule)
-    const r = await runStreamJob(
+    const r = await runStreamJobWithFallback(
       k,
-      { task: 'phan_tich', ...(choice ? { conn: choice.conn, model: choice.model } : {}) },
-      { system: ANALYZE_SYSTEM, messages: [{ role: 'user', text, images: [image.image] }] }
+      buildAttempts('phan_tich', choice),
+      { system: ANALYZE_SYSTEM, messages: [{ role: 'user', text, images: [image.image] }] },
+      usePrefs.getState().waitSec
     )
+    const switched = r.switches.join(' ')
     if (!r.ok) {
+      if (switched) setNote(switched)
       setError(/image|vision|multimodal|modalit/i.test(r.error) ? `${r.error} Model này có thể không đọc được ảnh; anh chọn model GPT hoặc Gemini.` : r.error)
       return
     }
@@ -169,7 +212,7 @@ export function AnalyzePanel({
     const parsed = parseAnalysis(r.text)
     if (!parsed) return setError('Model không trả về đúng khuôn phân tích. Anh thử lại hoặc chọn model khác (GPT, Gemini).')
     add({ ...parsed, model: r.model, mode, focus, thumb: await makeThumb(image.preview) }, image.image)
-    setNote(r.truncated ? 'Câu trả lời bị cắt vì quá dài, có thể thiếu vài mục.' : '')
+    setNote([switched, r.truncated ? 'Câu trả lời bị cắt vì quá dài, có thể thiếu vài mục.' : ''].filter(Boolean).join(' '))
   }
 
   const usePasted = (): void => {
@@ -220,6 +263,7 @@ export function AnalyzePanel({
           </div>
         </div>
         <ModelPicker task="phan_tich" value={choice} onChange={setChoice} />
+        <WaitSelect />
         {busy ? (
           <button
             type="button"
@@ -292,11 +336,8 @@ export function AnalyzePanel({
             {error}
           </p>
         ) : null}
-        {busy ? (
-          <p className="flex items-center gap-2 text-[13px] text-muted">
-            <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
-            AI đang xem ảnh và viết mô tả...
-          </p>
+        {job ? (
+          <AiProgress job={job} title="AI đang xem ảnh và viết mô tả" />
         ) : active ? (
           <>
             <AnalysisView a={active} onMakeImage={make} />
@@ -313,7 +354,9 @@ export function AnalyzePanel({
             </p>
           </div>
         )}
-        {note ? <p className="text-[12px] text-muted">{note}</p> : null}
+        {note ? (
+          <p className={`text-[12px] ${note.includes('app chuyển sang') ? 'rounded-lg bg-amber-50 p-2.5 text-amber-900' : 'text-muted'}`}>{note}</p>
+        ) : null}
       </section>
     </div>
   )

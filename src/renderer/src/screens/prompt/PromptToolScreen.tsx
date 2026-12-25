@@ -12,6 +12,7 @@ import {
   type PartKey
 } from '../../../../shared/promptTool'
 import { ModelPicker } from '../../components/ModelPicker'
+import { TabCard } from '../../components/TabCard'
 import { imageToAsk } from '../../lib/image'
 import { runStreamJob, useJob, useSessionState } from '../../store/jobs'
 import { copyText } from '../../platform'
@@ -55,11 +56,12 @@ function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: s
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[13px] font-semibold">Prompt tiếng Anh</h2>
-          <span className="text-[11px] text-muted">{r.model}</span>
-          <div className="ml-auto flex gap-2">
+      <TabCard
+        title="Prompt"
+        memory="chuan-hoa:prompt"
+        actions={
+          <>
+            <span className="text-[11px] text-muted">{r.model}</span>
             <button
               type="button"
               onClick={() => onMakeImage(r.prompt)}
@@ -67,7 +69,6 @@ function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: s
             >
               Tạo ảnh từ prompt này
             </button>
-            <CopyButton text={r.prompt} />
             <button
               type="button"
               onClick={() => {
@@ -78,24 +79,37 @@ function ResultView({ r, onNote, onMakeImage }: { r: PromptResult; onNote: (s: s
             >
               Đưa vào Hộp nhận
             </button>
-          </div>
-        </div>
-        <textarea
-          aria-label="Prompt tiếng Anh"
-          rows={5}
-          value={r.prompt}
-          onChange={(e) => update(r.id, { prompt: e.target.value })}
-          className="w-full rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed"
-        />
-        {r.promptVi ? (
-          <div className="rounded-lg bg-surface-2 p-3 text-[13px] leading-relaxed">
-            <span className="font-semibold">Bản dịch: </span>
-            {r.promptVi}
-            {r.edited ? <span className="block pt-1 text-[11px] text-amber-800">Anh đã sửa sau khi AI viết, bản dịch có thể không còn khớp.</span> : null}
-          </div>
-        ) : null}
-        {r.notes ? <p className="text-[12px] text-muted">Ghi chú của AI: {r.notes}</p> : null}
-      </section>
+          </>
+        }
+        tabs={[
+          {
+            id: 'en',
+            label: 'Tiếng Anh',
+            copy: r.prompt,
+            content: (
+              <textarea
+                aria-label="Prompt tiếng Anh"
+                rows={5}
+                value={r.prompt}
+                onChange={(e) => update(r.id, { prompt: e.target.value })}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-[13px] leading-relaxed"
+              />
+            )
+          },
+          {
+            id: 'vi',
+            label: 'Bản dịch tiếng Việt',
+            copy: r.promptVi,
+            content: r.promptVi ? (
+              <p className="text-[13px] leading-relaxed">
+                {r.promptVi}
+                {r.edited ? <span className="block pt-1 text-[11px] text-amber-800">Anh đã sửa sau khi AI viết, bản dịch có thể không còn khớp.</span> : null}
+              </p>
+            ) : null
+          }
+        ]}
+      />
+      {r.notes ? <p className="text-[12px] text-muted">Ghi chú của AI: {r.notes}</p> : null}
 
       {hasParts ? (
         <section className="flex flex-col gap-2">
