@@ -76,6 +76,12 @@ export function HelpScreen(): React.JSX.Element {
           quả ghi rõ đã đổi từ model nào sang model nào.
         </p>
         <p className={p}>
+          Bản quyền (Cài đặt, mục Bản quyền và Quản trị khóa): app dùng khóa dạng AIS1-..., không gắn với máy, không cần mạng. Người cấp khóa tạo tài khoản quản
+          trị trong app Windows bằng mật khẩu (ít nhất 8 ký tự), rồi ở mục Cấp khóa mới ghi tên người dùng, hạn dùng nếu có, bấm Tạo khóa và Chép khóa gửi cho
+          họ. Người dùng dán khóa ở màn hình mở app hoặc mục Bản quyền. App chỉ bắt nhập khóa từ bản có khóa công khai của tài khoản quản trị; khóa thu hồi
+          ngừng chạy ở bản dựng sau. Quên mật khẩu quản trị thì không lấy lại được, nên sao lưu file quản trị và giữ mật khẩu ở chỗ an toàn.
+        </p>
+        <p className={p}>
           Đang chạy mà chuyển thẻ hay chuyển mục: việc vẫn chạy tiếp, quay lại thấy đúng tiến độ hoặc kết quả, ảnh và chữ đã nhập vẫn còn. Chỉ khi tắt app thì
           việc đang chạy mới dừng.
         </p>

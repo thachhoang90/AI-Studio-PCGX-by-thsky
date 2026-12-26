@@ -7,6 +7,7 @@ import { TaskModels } from './TaskModels'
 import { WebCorsProxy, WebVault } from './WebVault'
 import { CleanupSettings, FolderSettings } from './StorageSettings'
 import { CookieLogin } from './CookieLogin'
+import { AdminCard, LicenseCard } from './LicenseCard'
 
 function AddRelay({ onChanged, hasKingOfApi }: { onChanged: () => Promise<void>; hasKingOfApi: boolean }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -136,7 +137,8 @@ export function SettingsScreen(): React.JSX.Element {
                   ['thu-muc-luu', 'Thư mục lưu']
                 ]
               : []),
-            ['don-dung-luong', 'Dung lượng và dọn dẹp']
+            ['don-dung-luong', 'Dung lượng và dọn dẹp'],
+            ['ban-quyen', 'Bản quyền']
           ].map(([id, label]) => (
             <button
               key={id}
@@ -182,6 +184,18 @@ export function SettingsScreen(): React.JSX.Element {
       <FolderSettings />
 
       <CleanupSettings />
+
+      <section id="ban-quyen" className="flex scroll-mt-4 flex-col">
+        <h2 className="text-[14px] font-semibold">Bản quyền</h2>
+        <LicenseCard />
+      </section>
+
+      {isDesktop() ? (
+        <section id="quan-tri-khoa" className="flex scroll-mt-4 flex-col">
+          <h2 className="text-[14px] font-semibold">Quản trị khóa</h2>
+          <AdminCard />
+        </section>
+      ) : null}
     </div>
   )
 }

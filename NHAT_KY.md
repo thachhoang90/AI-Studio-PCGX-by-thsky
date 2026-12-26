@@ -164,5 +164,17 @@ Theo yêu cầu của Mr. Thach:
 - Phân tích mẫu ở tab Thiết kế đã chạy ngầm từ bản 1.2.3: chuyển thẻ hay mục rồi quay lại vẫn thấy tiến độ và kết quả, ảnh và lựa chọn còn nguyên. Ảnh chụp anh gửi ghi Bản Windows 1.2.2 nên lỗi mất tác vụ anh gặp là của bản cũ.
 - `npm run check` đạt: 107 bài thử tự động. Đã chạy app thật với máy chủ giả có một model cố tình treo: sau 45 giây app chuyển sang gpt-6.1-sol và ra kết quả, giữa chừng chuyển mục rồi quay lại vẫn thấy thẻ tiến độ; Phân tích mẫu ở tab Thiết kế chuyển thẻ, chuyển mục giữa chừng vẫn ra kết quả.
 
+## 26/12/2026, bản 1.2.6: khóa bản quyền và tài khoản quản trị
+
+Theo yêu cầu của Mr. Thach (làm theo cách đã dùng ở AI Cartoon maker bản 1.12.3, đổi tiền tố khóa):
+
+- Khóa bản quyền dạng AIS1-XXXXX-..., không gắn mã máy, không cần máy chủ: mỗi khóa ghi tên người dùng, ngày cấp, hạn dùng (có thể không hết hạn) và mã khóa, được ký bằng chữ ký số Ed25519. App phát cho người dùng chỉ mang khóa công khai để kiểm chữ ký, nên không ai tự làm ra khóa nếu không có file quản trị và mật khẩu. Khóa của AI Cartoon maker không dùng được cho app này.
+- Tài khoản quản trị (Cài đặt, Quản trị khóa, chỉ ở app Windows): tạo bằng mật khẩu, app sinh cặp khóa; khóa bí mật mã hóa bằng mật khẩu (scrypt, AES-256-GCM) trong file quan-tri.json ở thư mục dữ liệu của app, không bao giờ vào kho mã. Đăng nhập, cấp khóa (tên, hạn, ghi chú), chép khóa, thu hồi, sao lưu file quản trị và nhận file quản trị từ máy khác.
+- Người dùng: màn hình nhập khóa khi mở app (khi bản dựng đã bật khóa), mục Bản quyền ở Cài đặt cho biết khóa cấp cho ai, hạn dùng, gỡ khóa.
+- Bật khóa: khi Mr. Thach gửi khóa công khai của tài khoản quản trị, khóa công khai được ghi vào src/shared/licenseConfig.ts và từ bản dựng đó app bắt nhập khóa. Bản này chưa có khóa công khai nên chưa bắt nhập khóa. Thu hồi: mã khóa thu hồi ghi vào cùng file, có hiệu lực ở bản dựng sau (app không gọi máy chủ).
+- Bản web: nhập và kiểm khóa ngay trong trình duyệt (WebCrypto), lưu khóa trong trình duyệt; không có quản trị khóa.
+- Giới hạn: kho mã công khai nên người rành code có thể tự dựng lại một bản bỏ phần kiểm khóa. Khóa chặn người dùng thường chép file cài cho nhau, không chặn được người tự dựng app từ mã nguồn.
+- `npm run check` đạt: 119 bài thử tự động. Đã chạy app thật: tạo tài khoản quản trị, cấp 2 khóa; dựng thử bản có khóa công khai thì app hiện màn hình nhập khóa, khóa sai dạng bị từ chối, khóa đã cấp mở được app.
+
 ## Để sau
 

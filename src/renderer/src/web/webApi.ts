@@ -29,6 +29,7 @@ import { WebAiStore } from './webAiStore'
 import { webCodeApi } from './webCode'
 import { webFontsApi } from './webFonts'
 import { webNovelsApi } from './webNovels'
+import { webLicenseApi } from './webLicense'
 import { WebLedger, WebLibrary } from './webStores'
 
 // Bản web: dựng cùng bộ lệnh window.api như app Windows, nhưng chạy ngay trong trình duyệt.
@@ -532,6 +533,7 @@ export function createWebApi(): AppApi {
         return { ok: true, path: `thư mục Tải về (${name}.${kind})` }
       }
     },
+    ...webLicenseApi(),
     onShortcut: () => () => undefined
   }
 }

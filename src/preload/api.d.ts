@@ -1,4 +1,5 @@
 import type { AppInfo } from '../shared/appInfo'
+import type { AdminResult, AdminStatus, IssuedKey, LicenseStatus } from '../shared/license'
 import type { ChatCommand, ChatViewState, CookieImportResult, PaneRect, VendorId } from '../shared/chat'
 import type { AddRelayResult, AiAck, AiStatus, AiTask, AskRequest, AskResult, RelayInput, StreamEvent, StreamTarget, TestResult } from '../shared/ai'
 
@@ -129,6 +130,23 @@ export interface AppApi {
   files: {
     /** Hỏi nơi lưu rồi ghi file (kịch bản .docx, .md, .txt). */
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) => Promise<SaveFileResult>
+  }
+  /** Bản 1.2.6: khóa bản quyền của người dùng. */
+  license: {
+    status: () => Promise<LicenseStatus>
+    activate: (text: string) => Promise<AdminResult<{ status: LicenseStatus }>>
+    remove: () => Promise<boolean>
+  }
+  /** Bản 1.2.6: tài khoản quản trị cấp khóa (chỉ app Windows). */
+  admin: {
+    status: () => Promise<AdminStatus>
+    create: (password: string) => Promise<AdminResult>
+    login: (password: string) => Promise<AdminResult>
+    logout: () => Promise<boolean>
+    issue: (input: { ten: string; han: string; ghi_chu: string }) => Promise<AdminResult<{ key: IssuedKey }>>
+    revoke: (id: string, revoked: boolean) => Promise<AdminResult>
+    exportBackup: () => Promise<AdminResult<{ canceled?: boolean }>>
+    importBackup: (password: string) => Promise<AdminResult<{ canceled?: boolean }>>
   }
   /** Ctrl+1..9 bấm khi con trỏ đang ở trong khung chat. */
   onShortcut: (listener: (key: string) => void) => () => void

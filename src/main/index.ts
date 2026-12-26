@@ -9,6 +9,7 @@ import { registerLibraryIpc } from './libraryIpc'
 import { registerCodeIpc } from './codeIpc'
 import { registerFontIpc } from './fontIpc'
 import { registerNovelIpc } from './novelIpc'
+import { registerLicenseIpc } from './licenseIpc'
 import { exportsDir, registerStorageIpc } from './storageIpc'
 import { flushServices } from './services'
 import { ChatViews, clearChatCookies, importChatCookies } from './chatViews'
@@ -128,6 +129,7 @@ registerLibraryIpc(fromMainWindow, () => mainWindow)
 registerCodeIpc(fromMainWindow)
 registerFontIpc(fromMainWindow)
 registerNovelIpc(fromMainWindow)
+registerLicenseIpc(fromMainWindow, () => mainWindow)
 registerStorageIpc(
   fromMainWindow,
   () => mainWindow,

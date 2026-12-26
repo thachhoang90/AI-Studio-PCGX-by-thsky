@@ -11,6 +11,7 @@ import { SettingsScreen } from './screens/settings/SettingsScreen'
 import { WorkspaceScreen } from './screens/workspace/WorkspaceScreen'
 import { HelpScreen } from './screens/HelpScreen'
 import { WebLockBanner } from './components/WebLockBanner'
+import { LicenseGate } from './components/LicenseGate'
 import { getAppInfo } from './platform'
 import { useUi } from './store/ui'
 
@@ -48,26 +49,28 @@ export default function App(): React.JSX.Element {
   const workspace = isWorkspaceId(current.id) ? current.id : null
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-canvas font-sans text-sm text-ink md:flex-row">
-      <Sidebar info={info} />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-        <WebLockBanner />
-        {workspace ? (
-          <WorkspaceScreen key={workspace} section={current} workspace={workspace} />
-        ) : current.id === 'cai-dat' ? (
-          <SettingsScreen />
-        ) : current.id === 'thu-vien' ? (
-          <LibraryScreen />
-        ) : current.id === 'du-an' ? (
-          <ProjectsScreen />
-        ) : current.id === 'huong-dan' ? (
-          <HelpScreen />
-        ) : (
-          <div className="p-6">
-            <Placeholder section={current} />
-          </div>
-        )}
-      </main>
-    </div>
+    <LicenseGate>
+      <div className="flex h-screen flex-col overflow-hidden bg-canvas font-sans text-sm text-ink md:flex-row">
+        <Sidebar info={info} />
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <WebLockBanner />
+          {workspace ? (
+            <WorkspaceScreen key={workspace} section={current} workspace={workspace} />
+          ) : current.id === 'cai-dat' ? (
+            <SettingsScreen />
+          ) : current.id === 'thu-vien' ? (
+            <LibraryScreen />
+          ) : current.id === 'du-an' ? (
+            <ProjectsScreen />
+          ) : current.id === 'huong-dan' ? (
+            <HelpScreen />
+          ) : (
+            <div className="p-6">
+              <Placeholder section={current} />
+            </div>
+          )}
+        </main>
+      </div>
+    </LicenseGate>
   )
 }

@@ -195,3 +195,11 @@ Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model c
 3. Tab Thiết kế, Theo mẫu có sẵn: đưa poster, bấm Phân tích, chuyển ngay sang Gợi ý ý tưởng và mục Viết kịch bản, quay lại: thẻ tiến độ vẫn chạy hoặc đã ra kết quả.
 4. Chọn Treo quá 45 giây, chọn model hay treo (ví dụ gpt-6.3-astra), bấm Phân tích: thẻ tiến độ đếm giây; quá 45 giây không có chữ thì app tự chuyển sang model dự phòng và ghi rõ dưới kết quả.
 5. Bước 2 Viết prompt tái hiện và thẻ Gợi ý ý tưởng: kết quả cũng ở dạng khối có thẻ.
+
+## Bài thử bản 1.2.6
+
+1. Cài bản 1.2.6. App chưa bắt nhập khóa vì chưa có khóa công khai của tài khoản quản trị.
+2. Cài đặt, mục Quản trị khóa: đặt mật khẩu quản trị (ít nhất 8 ký tự, ghi lại ở chỗ an toàn), bấm tạo. Bấm Sao lưu file quản trị, cất file ra ổ khác.
+3. Bấm Chép khóa công khai, gửi chuỗi đó cho Claude để dựng bản 1.2.7 có bật khóa. Khóa công khai không phải bí mật. Không gửi mật khẩu hay file quản trị.
+4. Ở Cấp khóa mới: ghi tên người dùng, chọn hạn nếu cần, bấm Tạo khóa, bấm Chép khóa để gửi họ. Thử Thu hồi và Bỏ thu hồi.
+5. Mục Bản quyền: dán một khóa vừa cấp, bấm Kích hoạt. Ở bản 1.2.6 app báo chưa kiểm được vì chưa có khóa công khai; từ bản 1.2.7 khóa sẽ được nhận.

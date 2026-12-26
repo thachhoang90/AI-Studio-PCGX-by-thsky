@@ -107,6 +107,21 @@ const api: AppApi = {
     saveAs: (suggestedName: string, kind: SaveFileKind, bytes: Uint8Array) =>
       ipcRenderer.invoke('file:saveAs', suggestedName, kind, bytes) as Promise<SaveFileResult>
   },
+  license: {
+    status: () => ipcRenderer.invoke('license:status'),
+    activate: (text: string) => ipcRenderer.invoke('license:activate', text),
+    remove: () => ipcRenderer.invoke('license:remove')
+  },
+  admin: {
+    status: () => ipcRenderer.invoke('admin:status'),
+    create: (password: string) => ipcRenderer.invoke('admin:create', password),
+    login: (password: string) => ipcRenderer.invoke('admin:login', password),
+    logout: () => ipcRenderer.invoke('admin:logout'),
+    issue: (input) => ipcRenderer.invoke('admin:issue', input),
+    revoke: (id: string, revoked: boolean) => ipcRenderer.invoke('admin:revoke', id, revoked),
+    exportBackup: () => ipcRenderer.invoke('admin:export'),
+    importBackup: (password: string) => ipcRenderer.invoke('admin:import', password)
+  },
   onShortcut: (listener) => listen<string>('shortcut:section', listener)
 }
 

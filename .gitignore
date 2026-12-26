@@ -19,6 +19,10 @@ release/
 secrets/
 api-keys*.json
 khoa-api*.json
+# File quản trị khóa bản quyền (khóa bí mật) và danh sách khóa đã cấp
+quan-tri*.json
+khoa-da-cap*.json
+ban-quyen.json
 
 # Dữ liệu chạy thử, phim mẫu của người dùng, video xuất
 user-data/
