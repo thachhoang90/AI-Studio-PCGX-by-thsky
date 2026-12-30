@@ -161,3 +161,15 @@ describe('người dùng kích hoạt', () => {
     expect(after.status().state).toBe('chua_co')
   })
 })
+
+import { createPublicKey } from 'node:crypto'
+import { ADMIN_PUBLIC_KEYS, REVOKED_KEY_IDS } from '../shared/licenseConfig'
+
+describe('cấu hình bản quyền đóng vào bản dựng', () => {
+  it('mỗi khóa công khai là khóa Ed25519 hợp lệ, mã thu hồi đúng dạng', () => {
+    for (const x of ADMIN_PUBLIC_KEYS) {
+      expect(createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x }, format: 'jwk' }).asymmetricKeyType).toBe('ed25519')
+    }
+    for (const id of REVOKED_KEY_IDS) expect(id).toMatch(/^[0-9a-f]{10}$/)
+  })
+})

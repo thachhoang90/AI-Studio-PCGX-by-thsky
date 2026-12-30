@@ -203,3 +203,10 @@ Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model c
 3. Bấm Chép khóa công khai, gửi chuỗi đó cho Claude để dựng bản 1.2.7 có bật khóa. Khóa công khai không phải bí mật. Không gửi mật khẩu hay file quản trị.
 4. Ở Cấp khóa mới: ghi tên người dùng, chọn hạn nếu cần, bấm Tạo khóa, bấm Chép khóa để gửi họ. Thử Thu hồi và Bỏ thu hồi.
 5. Mục Bản quyền: dán một khóa vừa cấp, bấm Kích hoạt. Ở bản 1.2.6 app báo chưa kiểm được vì chưa có khóa công khai; từ bản 1.2.7 khóa sẽ được nhận.
+
+## Bài thử bản 1.2.7
+
+1. Trước khi cài, ở bản 1.2.6, vào Cài đặt, Quản trị khóa, tự cấp cho mình một khóa và chép ra chỗ an toàn.
+2. Cài bản 1.2.7: app hiện màn hình nhập khóa. Dán khóa vừa cấp, bấm Kích hoạt, app mở bình thường.
+3. Nếu quên bước 1: ở màn hình nhập khóa bấm Tôi là quản trị, cần cấp khóa, đăng nhập bằng mật khẩu quản trị, cấp khóa rồi dán vào ô phía trên.
+4. Thử một khóa sai (bỏ vài ký tự): app báo khóa sai dạng.

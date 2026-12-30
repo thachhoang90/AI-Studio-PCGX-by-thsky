@@ -176,5 +176,11 @@ Theo yêu cầu của Mr. Thach (làm theo cách đã dùng ở AI Cartoon maker
 - Giới hạn: kho mã công khai nên người rành code có thể tự dựng lại một bản bỏ phần kiểm khóa. Khóa chặn người dùng thường chép file cài cho nhau, không chặn được người tự dựng app từ mã nguồn.
 - `npm run check` đạt: 119 bài thử tự động. Đã chạy app thật: tạo tài khoản quản trị, cấp 2 khóa; dựng thử bản có khóa công khai thì app hiện màn hình nhập khóa, khóa sai dạng bị từ chối, khóa đã cấp mở được app.
 
+## 30/12/2026, bản 1.2.7: bật khóa bản quyền
+
+- Ghi khóa công khai của tài khoản quản trị Mr. Thach gửi vào src/shared/licenseConfig.ts. Từ bản này app Windows và bản web bắt nhập khóa AIS1 do tài khoản quản trị đó cấp; khóa cấp từ tài khoản quản trị khác không dùng được.
+- Màn hình nhập khóa vẫn có nút Tôi là quản trị, cần cấp khóa, nên máy có tài khoản quản trị vẫn đăng nhập và tự cấp khóa được ngay tại màn hình này.
+- Thêm bài thử kiểm khóa công khai trong cấu hình là khóa Ed25519 hợp lệ. `npm run check` đạt: 120 bài thử. Đã chạy app thật với thư mục dữ liệu trống: app hiện màn hình nhập khóa, khóa sai dạng và khóa do tài khoản quản trị khác cấp bị từ chối.
+
 ## Để sau
 
