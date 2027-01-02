@@ -182,5 +182,16 @@ Theo yêu cầu của Mr. Thach (làm theo cách đã dùng ở AI Cartoon maker
 - Màn hình nhập khóa vẫn có nút Tôi là quản trị, cần cấp khóa, nên máy có tài khoản quản trị vẫn đăng nhập và tự cấp khóa được ngay tại màn hình này.
 - Thêm bài thử kiểm khóa công khai trong cấu hình là khóa Ed25519 hợp lệ. `npm run check` đạt: 120 bài thử. Đã chạy app thật với thư mục dữ liệu trống: app hiện màn hình nhập khóa, khóa sai dạng và khóa do tài khoản quản trị khác cấp bị từ chối.
 
+## 02/01/2027, bản 1.2.8: tạo ảnh hàng loạt từ kịch bản
+
+Theo yêu cầu của Mr. Thach (mục Tạo ảnh hàng loạt trong phần để sau của kế hoạch bản 4):
+
+- Tab Tạo ảnh có thẻ mới Hàng loạt từ kịch bản. Bước 1: chọn kịch bản trong Thư viện hoặc dán kịch bản, bấm Lấy cảnh; app đọc các cảnh theo khuôn của app (## Cảnh N, - Hình:, - Lời:, - Chữ trên màn hình:), nhận cả "Cảnh 3:" và "Scene 4", tối đa 60 cảnh.
+- Bước 2: phong cách chung, nhân vật và bối cảnh cần giữ giống nhau, khổ ảnh, có vẽ chữ trên màn hình vào ảnh không. Mỗi cảnh có sẵn prompt ghép nhanh (không tốn tiền); bấm AI viết prompt thì model của việc Chuẩn hoá prompt viết prompt tiếng Anh cho từng cảnh, mỗi lượt 8 cảnh, lặp cùng mô tả nhân vật để các ảnh giống nhau, có tự đổi model khi treo như bản 1.2.5. Sửa được prompt từng cảnh, bỏ chọn cảnh không cần ảnh.
+- Bước 3: model ảnh Gemini, 1 hoặc 2 ảnh mỗi cảnh, dự án để lưu (chọn dự án có sẵn hoặc tạo dự án mang tên kịch bản). Ước tính trước khi chạy: số ảnh, số lượt gọi Google và tiền theo giá mỗi ảnh anh nhập ở Thư viện, thẻ Chi phí (chưa nhập giá thì app ghi rõ là chưa có giá, không tự đoán).
+- Chạy lần lượt từng cảnh, thanh tiến độ, Dừng (dừng sau cảnh đang tạo), Chạy tiếp, Tạo lại từng cảnh. Việc chạy tiếp khi chuyển thẻ hay mục; danh sách cảnh, prompt và ảnh đã tạo được lưu trên máy nên tắt app mở lại vẫn chạy tiếp được. Tải ảnh (.zip) đặt tên file theo số cảnh.
+- Lỗi hết hạn mức của Google (mã 429, RESOURCE_EXHAUSTED): app dừng cả đợt, giữ ảnh đã tạo, ghi rõ cần bật thanh toán ở Google AI Studio hoặc chờ hạn mức làm mới rồi bấm Chạy tiếp. Lời báo 429 của Google ở các chỗ khác cũng ghi rõ như vậy.
+- `npm run check` đạt: 124 bài thử tự động. Đã chạy app thật với máy chủ giả: lấy 3 cảnh từ kịch bản trong Thư viện, AI viết prompt cho 3 cảnh, tạo 3 ảnh (giữa chừng chuyển thẻ và mục, quay lại vẫn chạy), ảnh vào đúng dự án đang làm; tắt app mở lại vẫn còn danh sách cảnh; một cảnh gặp lỗi hết hạn mức thì app dừng và hiện lời hướng dẫn.
+
 ## Để sau
 

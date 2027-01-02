@@ -562,6 +562,8 @@ export function describeHttpError(conn: Connection, status: number, data: unknow
   else if (status === 401 || status === 403) main = `Khóa ${name} không đúng hoặc không có quyền dùng model này.`
   else if (status === 404) main = `Không tìm thấy địa chỉ hoặc model ở ${name}. Kiểm tra địa chỉ gốc, rồi bấm Thử kết nối.`
   else if (status === 402) main = `Tài khoản ${name} chưa nạp tiền hoặc không đủ số dư.`
+  else if (status === 429 && conn.compat === 'gemini')
+    main = `${name} báo hết hạn mức (quota) hoặc gửi quá nhanh. Khóa gói miễn phí hay gặp lỗi này với model tạo ảnh: anh bật thanh toán cho dự án của khóa ở Google AI Studio (aistudio.google.com), hoặc chờ hạn mức làm mới.`
   else if (status === 429) main = `${name} báo gửi quá nhiều hoặc hết lượt. Thử lại sau ít phút, hoặc xem số dư.`
   else if (status >= 500) main = `Máy chủ ${name} đang lỗi (${status}). Thử lại sau ít phút.`
   else main = `${name} báo lỗi ${status}.`

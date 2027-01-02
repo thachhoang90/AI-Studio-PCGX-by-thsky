@@ -82,6 +82,14 @@ export function HelpScreen(): React.JSX.Element {
           ngừng chạy ở bản dựng sau. Quên mật khẩu quản trị thì không lấy lại được, nên sao lưu file quản trị và giữ mật khẩu ở chỗ an toàn.
         </p>
         <p className={p}>
+          Tạo ảnh hàng loạt từ kịch bản (tab Tạo ảnh, thẻ Hàng loạt từ kịch bản): chọn kịch bản trong Thư viện (hoặc dán kịch bản có các dòng "## Cảnh 1", "-
+          Hình:"), bấm Lấy cảnh. App ghép sẵn prompt cho mỗi cảnh từ mô tả hình, phong cách chung và nhân vật cần giữ giống nhau; bấm AI viết prompt để AI viết
+          prompt tiếng Anh chi tiết cho từng cảnh. Sửa prompt từng cảnh, bỏ chọn cảnh không cần ảnh, chọn 1 hoặc 2 ảnh mỗi cảnh và dự án để lưu. Khung trên cùng
+          ghi trước số ảnh, số lượt gọi Google và tiền ước tính (theo giá mỗi ảnh anh nhập ở Thư viện, thẻ Chi phí). App tạo lần lượt từng cảnh; bấm Dừng thì
+          dừng sau cảnh đang tạo, bấm Chạy tiếp để tạo các cảnh còn lại, kể cả sau khi tắt app mở lại. Khóa Google hết hạn mức thì app dừng cả đợt và ghi rõ
+          cách xử lý. Tải ảnh (.zip) lấy mọi ảnh, đặt tên theo số cảnh.
+        </p>
+        <p className={p}>
           Đang chạy mà chuyển thẻ hay chuyển mục: việc vẫn chạy tiếp, quay lại thấy đúng tiến độ hoặc kết quả, ảnh và chữ đã nhập vẫn còn. Chỉ khi tắt app thì
           việc đang chạy mới dừng.
         </p>

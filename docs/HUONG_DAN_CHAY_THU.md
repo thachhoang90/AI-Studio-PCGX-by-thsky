@@ -210,3 +210,15 @@ Cần khóa KingOfAPI. Vào Cài đặt, Model cho từng việc, chọn model c
 2. Cài bản 1.2.7: app hiện màn hình nhập khóa. Dán khóa vừa cấp, bấm Kích hoạt, app mở bình thường.
 3. Nếu quên bước 1: ở màn hình nhập khóa bấm Tôi là quản trị, cần cấp khóa, đăng nhập bằng mật khẩu quản trị, cấp khóa rồi dán vào ô phía trên.
 4. Thử một khóa sai (bỏ vài ký tự): app báo khóa sai dạng.
+
+## Bài thử bản 1.2.8
+
+Cần khóa Google có bật thanh toán (khóa gói miễn phí sẽ báo hết hạn mức) và khóa KingOfAPI.
+
+1. Viết một kịch bản ngắn ở mục Viết kịch bản (chế độ API) để kịch bản vào Thư viện.
+2. Tab Tạo ảnh, thẻ Hàng loạt từ kịch bản: chọn kịch bản, bấm Lấy cảnh. Xem số cảnh app đọc được.
+3. Ghi phong cách chung và nhân vật (ví dụ: Lan, 25 tuổi, tóc ngắn đen, áo vàng). Bấm AI viết prompt, xem và sửa vài cảnh.
+4. Thư viện, thẻ Chi phí: nhập giá mỗi ảnh cho model Gemini anh dùng (xem giá trên trang của Google), quay lại xem dòng Ước tính có số tiền.
+5. Chọn dự án, bấm Tạo N ảnh. Giữa chừng bấm Dừng, rồi Chạy tiếp. Chuyển sang mục khác rồi quay lại: việc vẫn chạy.
+6. Mở Thư viện, lọc theo dự án: ảnh các cảnh nằm trong dự án đã chọn. Bấm Tải ảnh (.zip).
+7. Nếu khóa Google báo hết hạn mức: app dừng và ghi cách xử lý; ảnh đã tạo vẫn còn.

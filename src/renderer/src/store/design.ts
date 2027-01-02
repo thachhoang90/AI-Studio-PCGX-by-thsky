@@ -33,7 +33,7 @@ export interface IdeaSet {
   ideas: DesignIdea[]
 }
 
-export type ImageTab = 'prompt' | 'image' | 'analyze'
+export type ImageTab = 'prompt' | 'image' | 'analyze' | 'batch'
 export type DesignTab = 'mau' | 'y-tuong' | 'ma' | 'image' | 'font'
 
 const MAX = 20
@@ -187,7 +187,7 @@ export const useDesign = create<DesignState>()(
           ideaSets,
           remakeInput: { ...DEFAULT_REMAKE, ...(p.remakeInput && typeof p.remakeInput === 'object' ? p.remakeInput : {}) },
           brief,
-          imageTab: p.imageTab === 'image' || p.imageTab === 'analyze' ? p.imageTab : 'prompt',
+          imageTab: p.imageTab === 'image' || p.imageTab === 'analyze' || p.imageTab === 'batch' ? p.imageTab : 'prompt',
           designTab: p.designTab === 'y-tuong' || p.designTab === 'ma' || p.designTab === 'image' || p.designTab === 'font' ? p.designTab : 'mau'
         }
       }

@@ -22,6 +22,7 @@ import { usePromptTool, type PromptResult } from '../../store/promptTool'
 import { ImagePanel } from '../image/ImagePanel'
 import { useDesign } from '../../store/design'
 import { AnalyzePanel } from '../design/AnalyzePanel'
+import { BatchPanel } from '../image/BatchPanel'
 
 const label = 'text-[12px] font-semibold text-muted'
 const chip = (on: boolean): string =>
@@ -224,7 +225,8 @@ export function PromptToolScreen(): React.JSX.Element {
         [
           ['prompt', 'Chuẩn hoá prompt'],
           ['analyze', 'Phân tích ảnh'],
-          ['image', 'Tạo ảnh']
+          ['image', 'Tạo ảnh'],
+          ['batch', 'Hàng loạt từ kịch bản']
         ] as const
       ).map(([id, text]) => (
         <button
@@ -240,6 +242,15 @@ export function PromptToolScreen(): React.JSX.Element {
       ))}
     </div>
   )
+
+  if (tab === 'batch') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {tabsRow}
+        <BatchPanel />
+      </div>
+    )
+  }
 
   if (tab === 'analyze') {
     return (
